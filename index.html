@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#e65100" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Banners de clientes</title>
+<style>
+  :root{color-scheme:light dark;
+    --fondo:#ffffff;--tarjeta:#fff3e6;--borde:#efcdb0;--texto:#1b1b1b;--suave:#6b6b6b;
+    --naranja:#e65100;--sobre:#ffffff;--campo:#ffffff;--rojo:#c62828;
+    --tabs-bg:#e65100;--tabs-txt:#ffd9bf;--tabs-act:#ffffff;
+    --aviso-bg:#fff3cd;--aviso-borde:#e0b100;--sombra:rgba(0,0,0,.35)}
+  @media (prefers-color-scheme:dark){
+    :root{--fondo:#000000;--tarjeta:#161616;--borde:#4a3016;--texto:#f2f2f2;--suave:#a3a3a3;
+      --naranja:#ff9800;--sobre:#000000;--campo:#0b0b0b;--rojo:#c62828;
+      --tabs-bg:#0d0d0d;--tabs-txt:#9a9a9a;--tabs-act:#ff9800;
+      --aviso-bg:#3a2d00;--aviso-borde:#b38600;--sombra:rgba(0,0,0,.8)}
+  }
+  *{box-sizing:border-box}
+  body{font-family:Arial,sans-serif;margin:0;background:var(--fondo);color:var(--texto)}
+  .tabs{display:flex;position:sticky;top:0;background:var(--tabs-bg);border-bottom:1px solid var(--borde);z-index:2}
+  .tabs button{flex:1;padding:14px;font-size:18px;font-weight:bold;border:0;background:none;color:var(--tabs-txt)}
+  .tabs button.act{color:var(--tabs-act);border-bottom:4px solid var(--tabs-act)}
+  .pantalla{display:none;padding:12px}
+  .pantalla.act{display:block}
+  input[type=text],select{font-size:18px;padding:10px;border:1px solid var(--borde);border-radius:8px;width:100%;background:var(--campo);color:var(--texto)}
+  input[type=checkbox]{accent-color:var(--naranja)}
+  .dias{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px}
+  .dia{flex:none;padding:8px 12px;border-radius:18px;border:1px solid var(--naranja);background:var(--campo);color:var(--naranja);font-size:15px;font-weight:bold}
+  .dia.act{background:var(--naranja);color:var(--sobre)}
+  .fila-c{display:grid;grid-template-columns:1fr 72px 36px 52px;gap:8px;align-items:center;background:var(--tarjeta);border:1px solid var(--borde);border-radius:10px;padding:8px 10px;margin-top:8px}
+  .fila-c .nom{font-size:17px;font-weight:bold;word-break:break-word}
+  .fila-c select{text-align:center;padding:8px 2px;font-size:18px}
+  .fila-c input[type=checkbox]{width:28px;height:28px}
+  .btn-imp{display:flex;align-items:center;justify-content:center;font-size:24px;padding:8px 0;border:0;border-radius:8px;background:var(--naranja);color:var(--sobre)}
+  .cab{display:grid;grid-template-columns:1fr 72px 36px 52px;gap:8px;font-size:12px;color:var(--suave);margin-top:8px;padding:0 10px;text-align:center}
+  .cab span:first-child{text-align:left}
+  .fila-e{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--tarjeta);border:1px solid var(--borde);border-radius:10px;padding:8px 10px;margin-top:8px}
+  .fila-e .nom{flex:1 1 100%;font-size:17px;font-weight:bold;word-break:break-word}
+  .fila-e.sin-sel .nom{flex:1 1 0}
+  .fila-e select{flex:1;font-size:16px;padding:8px}
+  .btn-mov{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--naranja);border-radius:8px;background:var(--campo);color:var(--naranja);padding:0}
+  .btn-mov:disabled{opacity:.3}
+  .btn-del{padding:10px 14px;border:0;border-radius:8px;background:var(--rojo);color:#fff;font-size:15px}
+  .aviso{background:var(--aviso-bg);border:1px solid var(--aviso-borde);padding:8px;border-radius:8px;margin-bottom:8px;font-size:14px;display:none}
+  .vacio{color:var(--suave);text-align:center;margin-top:24px}
+  .pie{margin-top:16px;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--suave)}
+  .pie input{width:70px}
+  #estado{margin-top:10px;font-size:14px;color:var(--suave);min-height:18px}
+  .fab{width:60px;height:60px;border-radius:50%;border:0;background:var(--naranja);color:var(--sobre);font-size:36px;line-height:1;box-shadow:0 3px 8px var(--sombra)}
+  .fab2{display:none;align-items:center;justify-content:center;width:52px;height:52px;background:var(--rojo);color:#fff}
+  .fabs{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column-reverse;align-items:center;gap:12px;z-index:5}
+  .bloqueo{display:none;position:fixed;inset:0;background:var(--fondo);z-index:100;align-items:flex-start;justify-content:center;padding:16px;padding-top:16vh}
+  .bloqueo.ver{display:flex}
+  .bloqueo .caja{width:100%;max-width:340px;text-align:center}
+  .bloqueo h2{margin:0 0 6px;color:var(--naranja)}
+  .bloqueo p{margin:0 0 14px;color:var(--suave);font-size:15px}
+  #codigo{font-size:24px;padding:12px;border:1px solid var(--borde);border-radius:8px;width:100%;background:var(--campo);color:var(--texto);text-align:center;letter-spacing:6px}
+  .bloqueo .err{color:var(--rojo);min-height:22px;margin-top:8px;font-size:15px}
+  #btnEntrar{width:100%;margin-top:6px;padding:14px;font-size:18px;font-weight:bold;border:0;border-radius:8px;background:var(--naranja);color:var(--sobre)}
+  .btn-inst{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:18px;padding:12px;font-size:16px;font-weight:bold;border:2px solid var(--naranja);border-radius:8px;background:var(--campo);color:var(--naranja)}
+  #modalInst{z-index:200}
+  .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10;align-items:flex-start;justify-content:center;padding:16px;padding-top:9vh;overflow-y:auto}
+  .modal.ver{display:flex}
+  .modal .caja{background:var(--fondo);border:1px solid var(--borde);border-radius:14px;padding:16px;width:100%;max-width:420px}
+  .modal h3{margin:0 0 12px}
+  .modal select{margin-top:8px}
+  .modal .acc{display:flex;gap:8px;margin-top:14px}
+  .modal .acc button{flex:1;padding:12px;font-size:17px;font-weight:bold;border:0;border-radius:8px}
+  #btnAgregar{background:var(--naranja);color:var(--sobre)}
+  #btnCancelar{background:var(--tarjeta);color:var(--texto);border:1px solid var(--borde)}
+  #restaurar{display:none;margin-top:12px;padding:10px;width:100%;font-size:15px;border:1px solid var(--borde);border-radius:8px;background:var(--campo);color:var(--texto)}
+</style>
+</head>
+<body>
+<div id="bloqueo" class="bloqueo ver">
+  <div class="caja">
+    <h2>Acceso</h2>
+    <p>Escribe el código para entrar</p>
+    <input id="codigo" type="password" inputmode="numeric" placeholder="•••••" autocomplete="off">
+    <div id="errorCodigo" class="err"></div>
+    <button id="btnEntrar">Entrar</button>
+    <button id="btnInstalar" class="btn-inst">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>
+      Instalar como aplicación
+    </button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button id="t1" class="act">Imprimir</button>
+  <button id="t2">Clientes</button>
+</div>
+
+<div id="p1" class="pantalla act">
+  <div id="aviso1" class="aviso"></div>
+  <div id="dias" class="dias"></div>
+  <input id="buscar" type="text" placeholder="Buscar cliente..." autocomplete="off">
+  <div class="cab"><span>Cliente</span><span>Canastas</span><span>Caja</span><span></span></div>
+  <div id="lista"></div>
+  <button id="restaurar"></button>
+  <div class="pie">Líneas en blanco al final: <input id="avance" type="text" value="2"></div>
+  <div id="estado"></div>
+</div>
+
+<div id="p2" class="pantalla">
+  <div id="aviso2" class="aviso"></div>
+  <div id="diasAdmin" class="dias"></div>
+  <div id="listaAdmin"></div>
+  <div style="height:90px"></div>
+  <div class="fabs">
+  <button id="btnMas" class="fab">+</button>
+  <button id="btnVaciar" class="fab fab2" aria-label="Eliminar día">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>
+    </svg>
+  </button>
+  </div>
+</div>
+
+<div id="modalInst" class="modal">
+  <div class="caja">
+    <h3>Instalar como aplicación</h3>
+    <p id="textoInst" style="margin:0;line-height:1.4"></p>
+    <div class="acc"><button id="btnCerrarInst" style="background:var(--naranja);color:var(--sobre)">Entendido</button></div>
+  </div>
+</div>
+
+<div id="modal" class="modal">
+  <div class="caja">
+    <h3>Nuevo cliente</h3>
+    <input id="nuevo" type="text" placeholder="Nombre del cliente" autocomplete="off">
+    <select id="nuevoDia"></select>
+    <div class="acc">
+      <button id="btnCancelar">Cancelar</button>
+      <button id="btnAgregar">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const ANCHO = 384;                                   // 48 mm de papel
+const MARGEN_INI = 80;                               // 1 cm en blanco al inicio del letrero
+const PAD_FIN = 16;                                  // pequeño margen al final
+const CORCHETE_ALTO = 190;                           // tamaño fijo del corchete (alto, en puntos: ~2.4 cm)
+const CORCHETE_INT = 120;                            // ancho libre dentro de los corchetes (~1.5 cm)
+const LARGO_MAX = 879;                               // letrero completo: 11 cm (1 cm de margen + 10 cm)
+const KEY = "clientes_rp2b";
+const KEY_AV = "avance_rp2b";
+const DIAS = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+const POR_GETDAY = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+const hoy = POR_GETDAY[new Date().getDay()];
+
+let clientes = [];                                   // [{nombre, dia}]
+let guardaOk = true;
+let diaAdmin = "Todos";                              // filtro en la pestaña Clientes
+let diaSel = hoy;                                    // día mostrado al entrar
+const estado = {};                                   // número y check por cliente (no se guarda)
+const impresos = new Set();                          // ocultos solo hasta recargar
+
+/* ---------- almacenamiento ---------- */
+function nuevoId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function cargar(){
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) || "[]");
+    clientes = raw.map(c => typeof c === "string" ? { nombre: c, dia: "" } : c);
+    let sinId = false;
+    clientes.forEach(c => { if (!c.id){ c.id = nuevoId(); sinId = true; } });
+    if (sinId) guardar();
+    const av = localStorage.getItem(KEY_AV);
+    if (av !== null) $("avance").value = av;
+  } catch (e) { guardaOk = false; clientes = []; }
+  avisoGuardado();
+}
+function guardar(){
+  try { localStorage.setItem(KEY, JSON.stringify(clientes)); }
+  catch (e) { guardaOk = false; avisoGuardado(); }
+}
+function avisoGuardado(){
+  const t = "No se pueden guardar los clientes en este modo de apertura. Abre el archivo directamente con Chrome.";
+  ["aviso1","aviso2"].forEach(id => {
+    $(id).textContent = t;
+    $(id).style.display = guardaOk ? "none" : "block";
+  });
+}
+
+/* ---------- pantallas ---------- */
+function mostrar(n){
+  ["1","2"].forEach(i => {
+    $("p"+i).classList.toggle("act", i === n);
+    $("t"+i).classList.toggle("act", i === n);
+  });
+  if (n === "1") renderImprimir(); else renderAdmin();
+}
+$("t1").onclick = () => mostrar("1");
+$("t2").onclick = () => mostrar("2");
+
+function opcionesDia(sel, conSinDia){
+  sel.innerHTML = "";
+  if (conSinDia) sel.add(new Option("Sin día", ""));
+  DIAS.forEach(d => sel.add(new Option(d, d)));
+}
+opcionesDia($("nuevoDia"), true);
+
+/* ---------- pantalla imprimir ---------- */
+function renderDias(){
+  const cont = $("dias");
+  cont.innerHTML = "";
+  [...DIAS, "Todos"].forEach(d => {
+    const n = clientes.filter(c => !impresos.has(c.id) && (d === "Todos" || c.dia === d)).length;
+    const b = document.createElement("button");
+    b.className = "dia" + (d === diaSel ? " act" : "");
+    b.textContent = (d === "Todos" ? "Todos" : d.slice(0, 3)) + " (" + n + ")";
+    b.addEventListener("click", () => { diaSel = d; renderImprimir(); });
+    cont.appendChild(b);
+  });
+}
+
+function renderImprimir(){
+  renderDias();
+  const q = $("buscar").value.trim().toUpperCase();
+  const cont = $("lista");
+  cont.innerHTML = "";
+  const vis = clientes
+    .filter(c => !impresos.has(c.id))
+    .filter(c => diaSel === "Todos" || c.dia === diaSel)
+    .filter(c => c.nombre.toUpperCase().includes(q));
+  if (!vis.length){
+    cont.innerHTML = '<p class="vacio">' +
+      (clientes.length ? "No hay clientes para mostrar" : "Aún no hay clientes. Agrégalos en la pestaña Clientes.") + "</p>";
+  }
+  vis.forEach(c => {
+    const nombre = c.nombre;
+    const st = estado[c.id] || (estado[c.id] = { num: "", caja: false });
+    const fila = document.createElement("div");
+    fila.className = "fila-c";
+    const n = document.createElement("div");
+    n.className = "nom";
+    n.textContent = nombre.toUpperCase();
+    if (diaSel === "Todos" && c.dia){
+      const sp = document.createElement("small");
+      sp.textContent = " · " + c.dia.slice(0, 3);
+      sp.style.cssText = "color:var(--suave);font-weight:normal";
+      n.appendChild(sp);
+    }
+    const inp = document.createElement("select");
+    inp.add(new Option("—", ""));
+    for (let i = 1; i <= 25; i++) inp.add(new Option(String(i), String(i)));
+    inp.value = st.num;
+    inp.addEventListener("change", () => { st.num = inp.value; });
+    const chk = document.createElement("input");
+    chk.type = "checkbox"; chk.checked = st.caja;
+    chk.addEventListener("change", () => { st.caja = chk.checked; });
+    const btn = document.createElement("button");
+    btn.className = "btn-imp";
+    btn.setAttribute("aria-label", "Imprimir");
+    btn.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>';
+    btn.addEventListener("click", () => imprimir(c, st));
+    fila.append(n, inp, chk, btn);
+    cont.appendChild(fila);
+  });
+  const r = $("restaurar");
+  r.style.display = impresos.size ? "block" : "none";
+  r.textContent = "Mostrar de nuevo los impresos (" + impresos.size + ")";
+}
+$("buscar").addEventListener("input", renderImprimir);
+$("restaurar").addEventListener("click", () => { impresos.clear(); renderImprimir(); });
+$("avance").addEventListener("input", () => {
+  try { localStorage.setItem(KEY_AV, $("avance").value); } catch (e) {}
+});
+
+/* ---------- pantalla clientes ---------- */
+function ordenDia(c){ const i = DIAS.indexOf(c.dia); return i < 0 ? 99 : i; }
+
+function coincideAdmin(c, d){
+  return d === "Todos" || (d === "Sin día" ? !c.dia : c.dia === d);
+}
+function renderDiasAdmin(){
+  const cont = $("diasAdmin");
+  cont.innerHTML = "";
+  [...DIAS, "Sin día", "Todos"].forEach(d => {
+    const n = clientes.filter(c => coincideAdmin(c, d)).length;
+    const b = document.createElement("button");
+    b.className = "dia" + (d === diaAdmin ? " act" : "");
+    b.textContent = (DIAS.includes(d) ? d.slice(0, 3) : d) + " (" + n + ")";
+    b.addEventListener("click", () => { diaAdmin = d; renderAdmin(); });
+    cont.appendChild(b);
+  });
+}
+
+function intercambiar(a, b){
+  const i = clientes.indexOf(a), j = clientes.indexOf(b);
+  if (i < 0 || j < 0) return;
+  [clientes[i], clientes[j]] = [clientes[j], clientes[i]];
+  guardar();
+  renderAdmin();
+}
+
+function renderAdmin(){
+  renderDiasAdmin();
+  const cont = $("listaAdmin");
+  cont.innerHTML = "";
+  const vis = clientes.filter(c => coincideAdmin(c, diaAdmin));
+  const puedeVaciar = diaAdmin !== "Todos" && vis.length > 0;       // no disponible en "Todos"
+  $("btnVaciar").style.display = puedeVaciar ? "flex" : "none";
+  $("btnVaciar").setAttribute("aria-label", "Eliminar " + diaAdmin + " (" + vis.length + ")");
+  if (!vis.length){
+    cont.innerHTML = '<p class="vacio">' + (clientes.length ? "No hay clientes en este filtro" : "No hay clientes guardados.") + "</p>";
+    return;
+  }
+  vis.forEach((c, i) => {
+      const fila = document.createElement("div");
+      fila.className = "fila-e";
+      const n = document.createElement("div");
+      n.className = "nom";
+      n.textContent = c.nombre;
+      // el cambio de día solo se ofrece en "Sin día", para no duplicar un cliente en el mismo día
+      const conSel = diaAdmin === "Sin día";
+      if (!conSel) fila.classList.add("sin-sel");
+      if (diaAdmin === "Todos" && c.dia){
+        const sp = document.createElement("small");
+        sp.textContent = " · " + c.dia.slice(0, 3);
+        sp.style.cssText = "color:var(--suave);font-weight:normal";
+        n.appendChild(sp);
+      }
+      let sel = null;
+      if (conSel){
+        sel = document.createElement("select");
+        opcionesDia(sel, true);
+        sel.value = c.dia || "";
+        sel.addEventListener("change", () => {
+          const nuevoDia = sel.value;
+          if (nuevoDia && clientes.some(x => x !== c && x.dia === nuevoDia && x.nombre.toUpperCase() === c.nombre.toUpperCase())){
+            alert("Ese cliente ya está en ese día");
+            sel.value = c.dia || "";
+            return;
+          }
+          c.dia = nuevoDia; guardar(); renderAdmin();
+        });
+      }
+      const b = document.createElement("button");
+      b.className = "btn-del"; b.textContent = "Eliminar";
+      b.addEventListener("click", () => {
+        if (!confirm("¿Eliminar a " + c.nombre + "?")) return;
+        clientes = clientes.filter(x => x !== c);
+        delete estado[c.id];
+        impresos.delete(c.id);
+        guardar(); renderAdmin();
+      });
+      const flecha = (d) => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
+      const sube = document.createElement("button");
+      sube.className = "btn-mov"; sube.innerHTML = flecha("M6 15l6-6 6 6");
+      sube.setAttribute("aria-label", "Subir"); sube.disabled = i === 0;
+      sube.addEventListener("click", () => intercambiar(c, vis[i - 1]));
+      const baja = document.createElement("button");
+      baja.className = "btn-mov"; baja.innerHTML = flecha("M6 9l6 6 6-6");
+      baja.setAttribute("aria-label", "Bajar"); baja.disabled = i === vis.length - 1;
+      baja.addEventListener("click", () => intercambiar(c, vis[i + 1]));
+      if (sel) fila.append(n, sel, sube, baja, b); else fila.append(n, sube, baja, b);
+      cont.appendChild(fila);
+    });
+}
+
+/* ---- modal para agregar ---- */
+function abrirModal(){
+  $("nuevo").value = "";
+  $("nuevoDia").value = DIAS.includes(diaAdmin) ? diaAdmin : (DIAS.includes(diaSel) ? diaSel : hoy);
+  $("modal").classList.add("ver");
+  setTimeout(() => $("nuevo").focus(), 50);
+}
+function cerrarModal(){ $("modal").classList.remove("ver"); }
+
+function agregar(){
+  const nombre = $("nuevo").value.trim().replace(/\s+/g, " ");
+  if (!nombre) return;
+  const dia = $("nuevoDia").value;
+  if (clientes.some(c => c.nombre.toUpperCase() === nombre.toUpperCase() && c.dia === dia)){
+    alert("Ese cliente ya está en ese día");
+    return;
+  }
+  clientes.push({ id: nuevoId(), nombre, dia });
+  guardar();
+  diaAdmin = dia || "Sin día";                       // se muestra donde quedó guardado
+  cerrarModal();
+  renderAdmin();
+}
+$("btnVaciar").addEventListener("click", () => {
+  if (diaAdmin === "Todos") return;
+  const borrar = clientes.filter(c => coincideAdmin(c, diaAdmin));
+  if (!borrar.length) return;
+  if (!confirm("¿Eliminar los " + borrar.length + " clientes de " + diaAdmin + "? No se puede deshacer.")) return;
+  borrar.forEach(c => { delete estado[c.id]; impresos.delete(c.id); });
+  clientes = clientes.filter(c => !coincideAdmin(c, diaAdmin));
+  guardar();
+  renderAdmin();
+});
+$("btnMas").addEventListener("click", abrirModal);
+$("btnCancelar").addEventListener("click", cerrarModal);
+$("modal").addEventListener("click", e => { if (e.target === $("modal")) cerrarModal(); });
+$("btnAgregar").addEventListener("click", agregar);
+$("nuevo").addEventListener("keydown", e => { if (e.key === "Enter") agregar(); });
+
+/* ---------- dibujo del banner ---------- */
+const FUENTE = '900 100px "Arial Black", Arial, sans-serif';
+const FUENTE_PEQ = '700 100px Arial, sans-serif';
+const mctx = document.createElement("canvas").getContext("2d");
+
+function medir(txt, fuente){
+  mctx.font = fuente;
+  const t = mctx.measureText(txt);
+  return { asc: t.actualBoundingBoxAscent, desc: t.actualBoundingBoxDescent,
+           izq: t.actualBoundingBoxLeft, der: t.actualBoundingBoxRight };
+}
+
+function dividir(nombre){
+  const p = nombre.trim().split(/\s+/);
+  if (p.length <= 2) return p;
+  let mejor = 1, dif = Infinity;
+  for (let i = 1; i < p.length; i++){
+    const d = Math.abs(p.slice(0, i).join(" ").length - p.slice(i).join(" ").length);
+    if (d < dif){ dif = d; mejor = i; }
+  }
+  return [p.slice(0, mejor).join(" "), p.slice(mejor).join(" ")];
+}
+
+function armarBanner(nombre, num, caja){
+  const M = 10, GAP = 48, ENTRE = 8;
+  const franja = caja ? 46 : 0;
+  const sep = caja ? 10 : 0;
+  const area = ANCHO - 2 * M - franja - sep;          // alto disponible para nombre y corchetes
+  const yc = M + area / 2;                            // línea central de nombre y corchetes
+  const disponible = LARGO_MAX - MARGEN_INI - PAD_FIN;
+
+  // Corchetes: tamaño FIJO, siempre iguales (dentro se escribe un número a mano)
+  const Hb = CORCHETE_ALTO;
+  const t = 12;
+  const Wi = CORCHETE_INT;
+  const Wb = Wi + 2 * t;
+  const u = 28;
+
+  // Nombre: se ajusta al espacio que queda
+  const lineas = dividir(nombre.toUpperCase());
+  const nL = lineas.length;
+  const altoLinea = (area - ENTRE * (nL - 1)) / nL;
+  const ms = lineas.map(l => medir(l, FUENTE));
+  const k0 = Math.min(...ms.map(m => altoLinea / Math.max(1, m.asc + m.desc)));
+  const wNom0 = Math.max(...ms.map(m => (m.izq + m.der) * k0));
+  const sn = Math.min(1, (disponible - GAP - Wb) / wNom0);
+  const k = k0 * sn, wNom = wNom0 * sn;
+  const altoL = altoLinea * sn, entre = ENTRE * sn;
+  const bloque = nL * altoL + (nL - 1) * entre;
+
+  // Número (si se eligió): cabe dentro del corchete fijo
+  const numTxt = (num || "").toUpperCase();
+  let md = null, kd = 0;
+  if (numTxt){
+    md = medir(numTxt, FUENTE);
+    kd = Math.min((Hb * 0.62) / Math.max(1, md.asc + md.desc),
+                  (Wi * 0.86) / Math.max(1, md.izq + md.der));
+  }
+
+  // Texto de la caja (tamaño fijo; solo se reduce si no cupiera)
+  const txtCaja = "1 CAJA DE PECHUGA";
+  const mt = medir(txtCaja, FUENTE_PEQ);
+  let ks = franja / Math.max(1, mt.asc + mt.desc);
+  if (caja && (mt.izq + mt.der) * ks > disponible) ks = disponible / (mt.izq + mt.der);
+  const wCaja = caja ? (mt.izq + mt.der) * ks : 0;
+
+  const largoContenido = Math.max(wNom + GAP + Wb, wCaja);
+  const L = Math.max(8, Math.ceil(MARGEN_INI + largoContenido + PAD_FIN));
+
+  const h = document.createElement("canvas");
+  h.width = L; h.height = ANCHO;
+  const c = h.getContext("2d");
+  c.fillStyle = "#fff"; c.fillRect(0, 0, L, ANCHO);
+  c.fillStyle = "#000";
+  c.textBaseline = "alphabetic";
+  c.save();
+  c.translate(MARGEN_INI, 0);                         // 1 cm en blanco al inicio
+
+  // nombre, centrado en la línea central
+  c.font = FUENTE.replace("100px", (100 * k) + "px");
+  lineas.forEach((l, i) => {
+    const m = ms[i];
+    const top = yc - bloque / 2 + i * (altoL + entre);
+    const base = top + (altoL - (m.asc + m.desc) * k) / 2 + m.asc * k;
+    c.fillText(l, m.izq * k, base);
+  });
+
+  // corchetes de tamaño fijo
+  const x0 = wNom + GAP, y0 = yc - Hb / 2;
+  c.fillRect(x0, y0, t, Hb);
+  c.fillRect(x0, y0, u, t);
+  c.fillRect(x0, y0 + Hb - t, u, t);
+  c.fillRect(x0 + Wb - t, y0, t, Hb);
+  c.fillRect(x0 + Wb - u, y0, u, t);
+  c.fillRect(x0 + Wb - u, y0 + Hb - t, u, t);
+  if (numTxt){
+    c.font = FUENTE.replace("100px", (100 * kd) + "px");
+    c.fillText(numTxt, x0 + Wb / 2 - ((md.der - md.izq) / 2) * kd,
+               yc - ((md.asc + md.desc) * kd) / 2 + md.asc * kd);
+  }
+
+  if (caja){
+    c.font = FUENTE_PEQ.replace("100px", (100 * ks) + "px");
+    const yf = M + area + sep;
+    c.fillText(txtCaja, mt.izq * ks,
+               yf + (franja - (mt.asc + mt.desc) * ks) / 2 + mt.asc * ks);
+  }
+  c.restore();
+
+  // girar 90° para que el texto corra a lo largo del papel
+  const f = document.createElement("canvas");
+  f.width = ANCHO; f.height = L;
+  const g = f.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, f.width, f.height);
+  g.translate(ANCHO, 0); g.rotate(Math.PI / 2);
+  g.drawImage(h, 0, 0);
+  return { canvas: f, escala: sn };
+}
+
+/* ---------- envío a la impresora (modo EZ Print / Line Print) ---------- */
+function aBytes(canvas, avance){
+  const w = canvas.width, hgt = canvas.height, wb = w / 8;
+  const px = canvas.getContext("2d").getImageData(0, 0, w, hgt).data;
+  const out = [0x1B, 0x56, (hgt >> 8) & 255, hgt & 255];
+  for (let y = 0; y < hgt; y++){
+    for (let xb = 0; xb < wb; xb++){
+      let b = 0;
+      for (let bit = 0; bit < 8; bit++){
+        const i = (y * w + xb * 8 + bit) * 4;
+        const lum = 0.3 * px[i] + 0.59 * px[i+1] + 0.11 * px[i+2];
+        if (lum < 128) b |= (0x80 >> bit);
+      }
+      out.push(b);
+    }
+  }
+  for (let i = 0; i < avance; i++) out.push(0x0D, 0x0A);
+  return new Uint8Array(out);
+}
+function aBase64(bytes){
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 8192){
+    s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  }
+  return btoa(s);
+}
+
+function imprimir(c, st){
+  const nombre = c.nombre;
+  const num = (st.num || "").trim();
+  const avance = Math.max(0, Math.min(10, parseInt($("avance").value, 10) || 0));
+  const r = armarBanner(nombre, num, st.caja);
+  const cm = (r.canvas.height / 203 * 2.54).toFixed(1);
+  $("estado").textContent = "Enviando " + nombre.toUpperCase() + " (" + cm + " cm)" +
+    (r.escala < 0.35 ? ". Nombre largo: las letras quedan pequeñas." : "");
+  const b64 = aBase64(aBytes(r.canvas, avance));
+  location.href = "intent:base64," + b64 +
+    "#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;";
+  impresos.add(c.id);                              // se oculta hasta recargar la página
+  renderImprimir();
+}
+
+/* ---------- bloqueo de acceso (solo la primera vez) ---------- */
+const KEY_ACC = "acceso_rp2b";
+const CODIGO = "05041";
+function accesoOk(){ try { return localStorage.getItem(KEY_ACC) === "1"; } catch (e) { return false; } }
+function verificarCodigo(){
+  if ($("codigo").value.trim() === CODIGO){
+    try { localStorage.setItem(KEY_ACC, "1"); } catch (e) {}
+    $("bloqueo").classList.remove("ver");
+    $("codigo").value = "";
+    $("errorCodigo").textContent = "";
+  } else {
+    $("errorCodigo").textContent = "Código incorrecto";
+    $("codigo").value = "";
+    $("codigo").focus();
+  }
+}
+$("btnEntrar").addEventListener("click", verificarCodigo);
+$("codigo").addEventListener("keydown", e => { if (e.key === "Enter") verificarCodigo(); });
+if (accesoOk()) $("bloqueo").classList.remove("ver");
+else setTimeout(() => $("codigo").focus(), 100);
+
+/* ---------- instalar como aplicación ---------- */
+let instalador = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); instalador = e; });
+window.addEventListener("appinstalled", () => { instalador = null; $("btnInstalar").style.display = "none"; });
+if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone){
+  $("btnInstalar").style.display = "none";          // ya está instalada
+}
+$("btnInstalar").addEventListener("click", async () => {
+  if (instalador){
+    instalador.prompt();
+    try { await instalador.userChoice; } catch (e) {}
+    instalador = null;
+    return;
+  }
+  $("textoInst").textContent = location.protocol === "https:"
+    ? "Toca el menú ⋮ de Chrome y elige \"Instalar aplicación\" o \"Agregar a la pantalla principal\"."
+    : "Chrome solo permite instalar la página como aplicación cuando está publicada en una dirección https. Abierta como archivo del teléfono no se puede instalar.";
+  $("modalInst").classList.add("ver");
+});
+$("btnCerrarInst").addEventListener("click", () => $("modalInst").classList.remove("ver"));
+$("modalInst").addEventListener("click", e => { if (e.target === $("modalInst")) $("modalInst").classList.remove("ver"); });
+if ("serviceWorker" in navigator && location.protocol === "https:"){
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+cargar();
+renderImprimir();
+</script>
+</body>
+</html>
