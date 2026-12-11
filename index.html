@@ -42,6 +42,7 @@
   .fila-e .nom{flex:1 1 100%;font-size:17px;font-weight:bold;word-break:break-word}
   .fila-e.sin-sel .nom{flex:1 1 0}
   .fila-e select{flex:1;font-size:16px;padding:8px}
+  .enlace{display:block;margin:20px auto 0;background:none;border:0;color:var(--suave);text-decoration:underline;font-size:14px;padding:8px}
   .btn-mov{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--naranja);border-radius:8px;background:var(--campo);color:var(--naranja);padding:0}
   .btn-mov:disabled{opacity:.3}
   .btn-del{padding:10px 14px;border:0;border-radius:8px;background:var(--rojo);color:#fff;font-size:15px}
@@ -110,6 +111,7 @@
   <div id="aviso2" class="aviso"></div>
   <div id="diasAdmin" class="dias"></div>
   <div id="listaAdmin"></div>
+  <button id="btnVerAcceso" class="enlace">Ver la pantalla de acceso (para instalar la app)</button>
   <div style="height:90px"></div>
   <div class="fabs">
   <button id="btnMas" class="fab">+</button>
@@ -582,6 +584,11 @@ function verificarCodigo(){
   }
 }
 $("btnEntrar").addEventListener("click", verificarCodigo);
+$("btnVerAcceso").addEventListener("click", () => {
+  $("errorCodigo").textContent = "";
+  $("bloqueo").classList.add("ver");
+  setTimeout(() => $("codigo").focus(), 100);
+});
 $("codigo").addEventListener("keydown", e => { if (e.key === "Enter") verificarCodigo(); });
 if (accesoOk()) $("bloqueo").classList.remove("ver");
 else setTimeout(() => $("codigo").focus(), 100);
