@@ -10,12 +10,12 @@
 <style>
   :root{color-scheme:light dark;
     --fondo:#ffffff;--tarjeta:#fff3e6;--borde:#efcdb0;--texto:#1b1b1b;--suave:#6b6b6b;
-    --naranja:#e65100;--sobre:#ffffff;--campo:#ffffff;--rojo:#c62828;
+    --naranja:#e65100;--verde:#2e7d32;--sobre:#ffffff;--campo:#ffffff;--rojo:#c62828;
     --tabs-bg:#e65100;--tabs-txt:#ffd9bf;--tabs-act:#ffffff;
     --aviso-bg:#fff3cd;--aviso-borde:#e0b100;--sombra:rgba(0,0,0,.35)}
   @media (prefers-color-scheme:dark){
     :root{--fondo:#000000;--tarjeta:#161616;--borde:#4a3016;--texto:#f2f2f2;--suave:#a3a3a3;
-      --naranja:#ff9800;--sobre:#000000;--campo:#0b0b0b;--rojo:#c62828;
+      --naranja:#ff9800;--verde:#4caf50;--sobre:#000000;--campo:#0b0b0b;--rojo:#c62828;
       --tabs-bg:#0d0d0d;--tabs-txt:#9a9a9a;--tabs-act:#ff9800;
       --aviso-bg:#3a2d00;--aviso-borde:#b38600;--sombra:rgba(0,0,0,.8)}
   }
@@ -42,7 +42,7 @@
   .fila-e .nom{flex:1 1 100%;font-size:17px;font-weight:bold;word-break:break-word}
   .fila-e.sin-sel .nom{flex:1 1 0}
   .fila-e select{flex:1;font-size:16px;padding:8px}
-  .enlace{display:block;margin:20px auto 0;background:none;border:0;color:var(--suave);text-decoration:underline;font-size:14px;padding:8px}
+  .dia-inst{flex:none;display:flex;align-items:center;justify-content:center;width:44px;padding:0;border-radius:18px;border:2px solid var(--verde);background:var(--campo);color:var(--verde)}
   .btn-mov{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--naranja);border-radius:8px;background:var(--campo);color:var(--naranja);padding:0}
   .btn-mov:disabled{opacity:.3}
   .btn-del{padding:10px 14px;border:0;border-radius:8px;background:var(--rojo);color:#fff;font-size:15px}
@@ -111,7 +111,6 @@
   <div id="aviso2" class="aviso"></div>
   <div id="diasAdmin" class="dias"></div>
   <div id="listaAdmin"></div>
-  <button id="btnVerAcceso" class="enlace">Ver la pantalla de acceso (para instalar la app)</button>
   <div style="height:90px"></div>
   <div class="fabs">
   <button id="btnMas" class="fab">+</button>
@@ -292,6 +291,12 @@ function renderDiasAdmin(){
     b.addEventListener("click", () => { diaAdmin = d; renderAdmin(); });
     cont.appendChild(b);
   });
+  const inst = document.createElement("button");
+  inst.className = "dia dia-inst";
+  inst.setAttribute("aria-label", "Pantalla de acceso e instalación");
+  inst.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>';
+  inst.addEventListener("click", mostrarAcceso);
+  cont.appendChild(inst);
 }
 
 function intercambiar(a, b){
@@ -584,11 +589,11 @@ function verificarCodigo(){
   }
 }
 $("btnEntrar").addEventListener("click", verificarCodigo);
-$("btnVerAcceso").addEventListener("click", () => {
+function mostrarAcceso(){
   $("errorCodigo").textContent = "";
   $("bloqueo").classList.add("ver");
   setTimeout(() => $("codigo").focus(), 100);
-});
+}
 $("codigo").addEventListener("keydown", e => { if (e.key === "Enter") verificarCodigo(); });
 if (accesoOk()) $("bloqueo").classList.remove("ver");
 else setTimeout(() => $("codigo").focus(), 100);
