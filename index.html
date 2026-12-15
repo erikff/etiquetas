@@ -49,7 +49,9 @@
   .aviso{background:var(--aviso-bg);border:1px solid var(--aviso-borde);padding:8px;border-radius:8px;margin-bottom:8px;font-size:14px;display:none}
   .vacio{color:var(--suave);text-align:center;margin-top:24px}
   .pie{margin-top:16px;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--suave)}
-  .pie input{width:70px}
+  .pie{flex-wrap:nowrap;white-space:nowrap}
+  .pie label{display:flex;align-items:center;gap:6px}
+  .pie input{width:52px;padding:8px 4px;text-align:center}
   #estado{margin-top:10px;font-size:14px;color:var(--suave);min-height:18px}
   .fab{width:60px;height:60px;border-radius:50%;border:0;background:var(--naranja);color:var(--sobre);font-size:36px;line-height:1;box-shadow:0 3px 8px var(--sombra)}
   .fab2{display:none;align-items:center;justify-content:center;width:52px;height:52px;background:var(--rojo);color:#fff}
@@ -103,7 +105,10 @@
   <div class="cab"><span>Cliente</span><span>Canastas</span><span>Caja</span><span></span></div>
   <div id="lista"></div>
   <button id="restaurar"></button>
-  <div class="pie">Líneas en blanco al final: <input id="avance" type="text" value="2"></div>
+  <div class="pie">Líneas en blanco:
+    <label>Inicio <input id="inicio" type="text" value="2"></label>
+    <label>Final <input id="avance" type="text" value="2"></label>
+  </div>
   <div id="estado"></div>
 </div>
 
@@ -145,13 +150,14 @@
 <script>
 const $ = id => document.getElementById(id);
 const ANCHO = 384;                                   // 48 mm de papel
-const MARGEN_INI = 80;                               // 1 cm en blanco al inicio del letrero
+const MARGEN_INI = 16;                               // pequeño margen en la imagen (el resto son saltos de línea al inicio)
 const PAD_FIN = 16;                                  // pequeño margen al final
 const CORCHETE_ALTO = 190;                           // tamaño fijo del corchete (alto, en puntos: ~2.4 cm)
 const CORCHETE_INT = 120;                            // ancho libre dentro de los corchetes (~1.5 cm)
-const LARGO_MAX = 879;                               // letrero completo: 11 cm (1 cm de margen + 10 cm)
+const LARGO_MAX = 815;                               // largo máximo de la imagen: unos 10 cm
 const KEY = "clientes_rp2b";
 const KEY_AV = "avance_rp2b";
+const KEY_IN = "inicio_rp2b";
 const DIAS = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
 const POR_GETDAY = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
 const hoy = POR_GETDAY[new Date().getDay()];
@@ -174,6 +180,8 @@ function cargar(){
     if (sinId) guardar();
     const av = localStorage.getItem(KEY_AV);
     if (av !== null) $("avance").value = av;
+    const ini = localStorage.getItem(KEY_IN);
+    if (ini !== null) $("inicio").value = ini;
   } catch (e) { guardaOk = false; clientes = []; }
   avisoGuardado();
 }
@@ -272,6 +280,9 @@ $("buscar").addEventListener("input", renderImprimir);
 $("restaurar").addEventListener("click", () => { impresos.clear(); renderImprimir(); });
 $("avance").addEventListener("input", () => {
   try { localStorage.setItem(KEY_AV, $("avance").value); } catch (e) {}
+});
+$("inicio").addEventListener("input", () => {
+  try { localStorage.setItem(KEY_IN, $("inicio").value); } catch (e) {}
 });
 
 /* ---------- pantalla clientes ---------- */
@@ -531,10 +542,12 @@ function armarBanner(nombre, num, caja){
 }
 
 /* ---------- envío a la impresora (modo EZ Print / Line Print) ---------- */
-function aBytes(canvas, avance){
+function aBytes(canvas, avance, inicio){
   const w = canvas.width, hgt = canvas.height, wb = w / 8;
   const px = canvas.getContext("2d").getImageData(0, 0, w, hgt).data;
-  const out = [0x1B, 0x56, (hgt >> 8) & 255, hgt & 255];
+  const out = [];
+  for (let i = 0; i < inicio; i++) out.push(0x0D, 0x0A);   // saltos de línea al inicio
+  out.push(0x1B, 0x56, (hgt >> 8) & 255, hgt & 255);
   for (let y = 0; y < hgt; y++){
     for (let xb = 0; xb < wb; xb++){
       let b = 0;
@@ -561,11 +574,12 @@ function imprimir(c, st){
   const nombre = c.nombre;
   const num = (st.num || "").trim();
   const avance = Math.max(0, Math.min(10, parseInt($("avance").value, 10) || 0));
+  const inicio = Math.max(0, Math.min(10, parseInt($("inicio").value, 10) || 0));
   const r = armarBanner(nombre, num, st.caja);
   const cm = (r.canvas.height / 203 * 2.54).toFixed(1);
   $("estado").textContent = "Enviando " + nombre.toUpperCase() + " (" + cm + " cm)" +
     (r.escala < 0.35 ? ". Nombre largo: las letras quedan pequeñas." : "");
-  const b64 = aBase64(aBytes(r.canvas, avance));
+  const b64 = aBase64(aBytes(r.canvas, avance, inicio));
   location.href = "intent:base64," + b64 +
     "#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;";
   impresos.add(c.id);                              // se oculta hasta recargar la página
