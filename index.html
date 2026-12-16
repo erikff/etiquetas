@@ -31,12 +31,12 @@
   .dias{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px}
   .dia{flex:none;padding:8px 12px;border-radius:18px;border:1px solid var(--naranja);background:var(--campo);color:var(--naranja);font-size:15px;font-weight:bold}
   .dia.act{background:var(--naranja);color:var(--sobre)}
-  .fila-c{display:grid;grid-template-columns:1fr 72px 36px 52px;gap:8px;align-items:center;background:var(--tarjeta);border:1px solid var(--borde);border-radius:10px;padding:8px 10px;margin-top:8px}
+  .fila-c{display:grid;grid-template-columns:1fr 36px 52px;gap:8px;align-items:center;background:var(--tarjeta);border:1px solid var(--borde);border-radius:10px;padding:8px 10px;margin-top:8px}
   .fila-c .nom{font-size:17px;font-weight:bold;word-break:break-word}
   .fila-c select{text-align:center;padding:8px 2px;font-size:18px}
   .fila-c input[type=checkbox]{width:28px;height:28px}
   .btn-imp{display:flex;align-items:center;justify-content:center;font-size:24px;padding:8px 0;border:0;border-radius:8px;background:var(--naranja);color:var(--sobre)}
-  .cab{display:grid;grid-template-columns:1fr 72px 36px 52px;gap:8px;font-size:12px;color:var(--suave);margin-top:8px;padding:0 10px;text-align:center}
+  .cab{display:grid;grid-template-columns:1fr 36px 52px;gap:8px;font-size:12px;color:var(--suave);margin-top:8px;padding:0 10px;text-align:center}
   .cab span:first-child{text-align:left}
   .fila-e{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--tarjeta);border:1px solid var(--borde);border-radius:10px;padding:8px 10px;margin-top:8px}
   .fila-e .nom{flex:1 1 100%;font-size:17px;font-weight:bold;word-break:break-word}
@@ -75,6 +75,16 @@
   .modal .acc button{flex:1;padding:12px;font-size:17px;font-weight:bold;border:0;border-radius:8px}
   #btnAgregar{background:var(--naranja);color:var(--sobre)}
   #btnCancelar{background:var(--tarjeta);color:var(--texto);border:1px solid var(--borde)}
+  .nums{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .nums button{padding:16px 0;font-size:22px;font-weight:bold;border:2px solid var(--naranja);border-radius:10px;background:var(--campo);color:var(--naranja)}
+  .cant-otro{display:flex;gap:8px;margin-top:14px}
+  .cant-otro input{flex:1;min-width:0;text-align:center}
+  .cant-otro button{padding:0 18px;font-size:17px;font-weight:bold;border:0;border-radius:8px;background:var(--naranja);color:var(--sobre)}
+  .peq{margin:8px 0 0;font-size:13px;color:var(--suave)}
+  #btnCantCancelar{background:var(--tarjeta);color:var(--texto);border:1px solid var(--borde)}
+  .dchks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .dchk{padding:8px 10px;border:1px solid var(--naranja);border-radius:16px;background:var(--campo);color:var(--naranja);font-size:14px;font-weight:bold}
+  .dchk.on{background:var(--naranja);color:var(--sobre)}
   #restaurar{display:none;margin-top:12px;padding:10px;width:100%;font-size:15px;border:1px solid var(--borde);border-radius:8px;background:var(--campo);color:var(--texto)}
 </style>
 </head>
@@ -102,11 +112,11 @@
   <div id="aviso1" class="aviso"></div>
   <div id="dias" class="dias"></div>
   <input id="buscar" type="text" placeholder="Buscar cliente..." autocomplete="off">
-  <div class="cab"><span>Cliente</span><span>Canastas</span><span>Caja</span><span></span></div>
+  <div class="cab"><span>Cliente</span><span>Caja</span><span></span></div>
   <div id="lista"></div>
   <button id="restaurar"></button>
   <div class="pie">Líneas en blanco:
-    <label>Inicio <input id="inicio" type="text" value="2"></label>
+    <label>Inicio <input id="inicio" type="text" value="3"></label>
     <label>Final <input id="avance" type="text" value="2"></label>
   </div>
   <div id="estado"></div>
@@ -139,7 +149,8 @@
   <div class="caja">
     <h3>Nuevo cliente</h3>
     <input id="nuevo" type="text" placeholder="Nombre del cliente" autocomplete="off">
-    <select id="nuevoDia"></select>
+    <div id="nuevoDias" class="dchks"></div>
+    <p class="peq">Marca uno o varios días. Si no marcas ninguno, queda en "Sin día".</p>
     <div class="acc">
       <button id="btnCancelar">Cancelar</button>
       <button id="btnAgregar">Agregar</button>
@@ -147,10 +158,26 @@
   </div>
 </div>
 
+<div id="modalCant" class="modal">
+  <div class="caja">
+    <h3 id="cantTitulo"></h3>
+    <p class="peq" style="margin:-4px 0 10px">Cantidad de canastas</p>
+    <div id="cantNums" class="nums"></div>
+    <div class="cant-otro">
+      <input id="cantidad" type="text" inputmode="numeric" placeholder="Otra cantidad" autocomplete="off">
+      <button id="btnCantImp">Imprimir</button>
+    </div>
+    <p class="peq">Si la casilla está vacía, se imprime el corchete vacío.</p>
+    <div class="acc"><button id="btnCantCancelar">Cancelar</button></div>
+  </div>
+</div>
+
 <script>
 const $ = id => document.getElementById(id);
 const ANCHO = 384;                                   // 48 mm de papel
-const MARGEN_INI = 16;                               // pequeño margen en la imagen (el resto son saltos de línea al inicio)
+const PUNTOS_LINEA = 24;                             // cada línea en blanco del inicio mide unos 3 mm
+const CONTENIDO_MAX = 783;                           // largo máximo del contenido (~10 cm)
+const MARGEN_INI = 8;                               // pequeño margen en la imagen (el resto son saltos de línea al inicio)
 const PAD_FIN = 16;                                  // pequeño margen al final
 const CORCHETE_ALTO = 190;                           // tamaño fijo del corchete (alto, en puntos: ~2.4 cm)
 const CORCHETE_INT = 120;                            // ancho libre dentro de los corchetes (~1.5 cm)
@@ -213,7 +240,6 @@ function opcionesDia(sel, conSinDia){
   if (conSinDia) sel.add(new Option("Sin día", ""));
   DIAS.forEach(d => sel.add(new Option(d, d)));
 }
-opcionesDia($("nuevoDia"), true);
 
 /* ---------- pantalla imprimir ---------- */
 function renderDias(){
@@ -256,11 +282,6 @@ function renderImprimir(){
       sp.style.cssText = "color:var(--suave);font-weight:normal";
       n.appendChild(sp);
     }
-    const inp = document.createElement("select");
-    inp.add(new Option("—", ""));
-    for (let i = 1; i <= 25; i++) inp.add(new Option(String(i), String(i)));
-    inp.value = st.num;
-    inp.addEventListener("change", () => { st.num = inp.value; });
     const chk = document.createElement("input");
     chk.type = "checkbox"; chk.checked = st.caja;
     chk.addEventListener("change", () => { st.caja = chk.checked; });
@@ -268,8 +289,8 @@ function renderImprimir(){
     btn.className = "btn-imp";
     btn.setAttribute("aria-label", "Imprimir");
     btn.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>';
-    btn.addEventListener("click", () => imprimir(c, st));
-    fila.append(n, inp, chk, btn);
+    btn.addEventListener("click", () => abrirCantidad(c, st));
+    fila.append(n, chk, btn);
     cont.appendChild(fila);
   });
   const r = $("restaurar");
@@ -384,9 +405,23 @@ function renderAdmin(){
 }
 
 /* ---- modal para agregar ---- */
+function armarDiasNuevo(){
+  const cont = $("nuevoDias");
+  cont.innerHTML = "";
+  const porDefecto = DIAS.includes(diaAdmin) ? diaAdmin : (DIAS.includes(diaSel) ? diaSel : hoy);
+  DIAS.forEach(d => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "dchk" + (d === porDefecto ? " on" : "");
+    b.dataset.dia = d;
+    b.textContent = d.slice(0, 3);
+    b.addEventListener("click", () => b.classList.toggle("on"));
+    cont.appendChild(b);
+  });
+}
 function abrirModal(){
   $("nuevo").value = "";
-  $("nuevoDia").value = DIAS.includes(diaAdmin) ? diaAdmin : (DIAS.includes(diaSel) ? diaSel : hoy);
+  armarDiasNuevo();
   $("modal").classList.add("ver");
   setTimeout(() => $("nuevo").focus(), 50);
 }
@@ -395,14 +430,16 @@ function cerrarModal(){ $("modal").classList.remove("ver"); }
 function agregar(){
   const nombre = $("nuevo").value.trim().replace(/\s+/g, " ");
   if (!nombre) return;
-  const dia = $("nuevoDia").value;
-  if (clientes.some(c => c.nombre.toUpperCase() === nombre.toUpperCase() && c.dia === dia)){
-    alert("Ese cliente ya está en ese día");
+  const marcados = [...document.querySelectorAll("#nuevoDias .dchk.on")].map(b => b.dataset.dia);
+  const lista = marcados.length ? marcados : [""];
+  const repetidos = lista.filter(d => clientes.some(c => c.nombre.toUpperCase() === nombre.toUpperCase() && c.dia === d));
+  if (repetidos.length){
+    alert("Ese cliente ya está en: " + repetidos.map(d => d || "Sin día").join(", "));
     return;
   }
-  clientes.push({ id: nuevoId(), nombre, dia });
+  lista.forEach(d => clientes.push({ id: nuevoId(), nombre, dia: d }));
   guardar();
-  diaAdmin = dia || "Sin día";                       // se muestra donde quedó guardado
+  diaAdmin = lista.includes(diaAdmin) ? diaAdmin : (lista[0] || "Sin día");
   cerrarModal();
   renderAdmin();
 }
@@ -445,13 +482,14 @@ function dividir(nombre){
   return [p.slice(0, mejor).join(" "), p.slice(mejor).join(" ")];
 }
 
-function armarBanner(nombre, num, caja){
+function armarBanner(nombre, num, caja, inicio){
   const M = 10, GAP = 48, ENTRE = 8;
+  const margen = MARGEN_INI + inicio * PUNTOS_LINEA;   // blanco al inicio del letrero
   const franja = caja ? 46 : 0;
   const sep = caja ? 10 : 0;
   const area = ANCHO - 2 * M - franja - sep;          // alto disponible para nombre y corchetes
   const yc = M + area / 2;                            // línea central de nombre y corchetes
-  const disponible = LARGO_MAX - MARGEN_INI - PAD_FIN;
+  const disponible = CONTENIDO_MAX;
 
   // Corchetes: tamaño FIJO, siempre iguales (dentro se escribe un número a mano)
   const Hb = CORCHETE_ALTO;
@@ -489,7 +527,7 @@ function armarBanner(nombre, num, caja){
   const wCaja = caja ? (mt.izq + mt.der) * ks : 0;
 
   const largoContenido = Math.max(wNom + GAP + Wb, wCaja);
-  const L = Math.max(8, Math.ceil(MARGEN_INI + largoContenido + PAD_FIN));
+  const L = Math.max(8, Math.ceil(margen + largoContenido + PAD_FIN));
 
   const h = document.createElement("canvas");
   h.width = L; h.height = ANCHO;
@@ -498,7 +536,7 @@ function armarBanner(nombre, num, caja){
   c.fillStyle = "#000";
   c.textBaseline = "alphabetic";
   c.save();
-  c.translate(MARGEN_INI, 0);                         // 1 cm en blanco al inicio
+  c.translate(margen, 0);                             // blanco al inicio
 
   // nombre, centrado en la línea central
   c.font = FUENTE.replace("100px", (100 * k) + "px");
@@ -542,12 +580,10 @@ function armarBanner(nombre, num, caja){
 }
 
 /* ---------- envío a la impresora (modo EZ Print / Line Print) ---------- */
-function aBytes(canvas, avance, inicio){
+function aBytes(canvas, avance){
   const w = canvas.width, hgt = canvas.height, wb = w / 8;
   const px = canvas.getContext("2d").getImageData(0, 0, w, hgt).data;
-  const out = [];
-  for (let i = 0; i < inicio; i++) out.push(0x0D, 0x0A);   // saltos de línea al inicio
-  out.push(0x1B, 0x56, (hgt >> 8) & 255, hgt & 255);
+  const out = [0x1B, 0x56, (hgt >> 8) & 255, hgt & 255];
   for (let y = 0; y < hgt; y++){
     for (let xb = 0; xb < wb; xb++){
       let b = 0;
@@ -570,21 +606,50 @@ function aBase64(bytes){
   return btoa(s);
 }
 
-function imprimir(c, st){
+function imprimir(c, st, cantidad){
   const nombre = c.nombre;
-  const num = (st.num || "").trim();
+  const num = (cantidad || "").trim();
   const avance = Math.max(0, Math.min(10, parseInt($("avance").value, 10) || 0));
-  const inicio = Math.max(0, Math.min(10, parseInt($("inicio").value, 10) || 0));
-  const r = armarBanner(nombre, num, st.caja);
+  const inicio = Math.max(0, Math.min(30, parseInt($("inicio").value, 10) || 0));
+  const r = armarBanner(nombre, num, st.caja, inicio);
   const cm = (r.canvas.height / 203 * 2.54).toFixed(1);
   $("estado").textContent = "Enviando " + nombre.toUpperCase() + " (" + cm + " cm)" +
     (r.escala < 0.35 ? ". Nombre largo: las letras quedan pequeñas." : "");
-  const b64 = aBase64(aBytes(r.canvas, avance, inicio));
+  const b64 = aBase64(aBytes(r.canvas, avance));
   location.href = "intent:base64," + b64 +
     "#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;";
   impresos.add(c.id);                              // se oculta hasta recargar la página
   renderImprimir();
 }
+
+/* ---------- ventana de cantidad al imprimir ---------- */
+let selCliente = null, selEstado = null;
+function abrirCantidad(c, st){
+  selCliente = c; selEstado = st;
+  $("cantTitulo").textContent = c.nombre.toUpperCase() + (st.caja ? " · con caja" : "");
+  $("cantidad").value = "";
+  $("modalCant").classList.add("ver");
+}
+function cerrarCantidad(){ $("modalCant").classList.remove("ver"); }
+function imprimirCantidad(num){
+  if (!selCliente) return;
+  const c = selCliente, st = selEstado;
+  cerrarCantidad();
+  imprimir(c, st, num);
+}
+(function(){
+  const cont = $("cantNums");
+  for (let i = 1; i <= 10; i++){
+    const b = document.createElement("button");
+    b.textContent = String(i);
+    b.addEventListener("click", () => imprimirCantidad(String(i)));
+    cont.appendChild(b);
+  }
+})();
+$("btnCantImp").addEventListener("click", () => imprimirCantidad($("cantidad").value.trim()));
+$("cantidad").addEventListener("keydown", e => { if (e.key === "Enter") imprimirCantidad($("cantidad").value.trim()); });
+$("btnCantCancelar").addEventListener("click", cerrarCantidad);
+$("modalCant").addEventListener("click", e => { if (e.target === $("modalCant")) cerrarCantidad(); });
 
 /* ---------- bloqueo de acceso (solo la primera vez) ---------- */
 const KEY_ACC = "acceso_rp2b";
