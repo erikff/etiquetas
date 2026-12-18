@@ -85,6 +85,11 @@
   .dchks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
   .dchk{padding:8px 10px;border:1px solid var(--naranja);border-radius:16px;background:var(--campo);color:var(--naranja);font-size:14px;font-weight:bold}
   .dchk.on{background:var(--naranja);color:var(--sobre)}
+  .respaldo{display:flex;gap:8px;margin-top:18px}
+  .respaldo button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 6px;border:1px solid var(--borde);border-radius:8px;background:var(--campo);color:var(--texto);font-size:14px}
+  #btnImpAgregar{background:var(--naranja);color:var(--sobre)}
+  #btnImpReemplazar{background:var(--rojo);color:#fff}
+  #btnImpCancelar{background:var(--tarjeta);color:var(--texto);border:1px solid var(--borde)}
   #restaurar{display:none;margin-top:12px;padding:10px;width:100%;font-size:15px;border:1px solid var(--borde);border-radius:8px;background:var(--campo);color:var(--texto)}
 </style>
 </head>
@@ -126,6 +131,17 @@
   <div id="aviso2" class="aviso"></div>
   <div id="diasAdmin" class="dias"></div>
   <div id="listaAdmin"></div>
+  <div class="respaldo">
+    <button id="btnDescargar">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+      Descargar lista
+    </button>
+    <button id="btnCargar">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 8l5-5 5 5"/><path d="M4 20h16"/></svg>
+      Cargar lista
+    </button>
+    <input id="archivoLista" type="file" style="display:none">
+  </div>
   <div style="height:90px"></div>
   <div class="fabs">
   <button id="btnMas" class="fab">+</button>
@@ -154,6 +170,18 @@
     <div class="acc">
       <button id="btnCancelar">Cancelar</button>
       <button id="btnAgregar">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalImp" class="modal">
+  <div class="caja">
+    <h3>Cargar lista</h3>
+    <p id="impTexto" style="margin:0 0 12px;line-height:1.4"></p>
+    <div class="acc" style="flex-direction:column">
+      <button id="btnImpAgregar">Agregar los que faltan</button>
+      <button id="btnImpReemplazar">Reemplazar mi lista</button>
+      <button id="btnImpCancelar">Cancelar</button>
     </div>
   </div>
 </div>
@@ -621,6 +649,74 @@ function imprimir(c, st, cantidad){
   impresos.add(c.id);                              // se oculta hasta recargar la página
   renderImprimir();
 }
+
+/* ---------- descargar y cargar la lista de clientes ---------- */
+function descargarLista(){
+  if (!clientes.length){ alert("No hay clientes para descargar"); return; }
+  const datos = { app: "etiquetas", version: 1, clientes: clientes.map(c => ({ nombre: c.nombre, dia: c.dia || "" })) };
+  const blob = new Blob([JSON.stringify(datos, null, 1)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "clientes-etiquetas.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+let listaPendiente = null;
+function mismoCliente(a, b){ return a.nombre.toUpperCase() === b.nombre.toUpperCase() && a.dia === b.dia; }
+
+function leerLista(archivo){
+  const lector = new FileReader();
+  lector.onload = () => {
+    let datos;
+    try { datos = JSON.parse(lector.result); } catch (e) { alert("El archivo no es válido"); return; }
+    const arr = Array.isArray(datos) ? datos : (datos && datos.clientes);
+    if (!Array.isArray(arr)){ alert("El archivo no tiene una lista de clientes"); return; }
+    const limpia = [];
+    arr.forEach(x => {
+      const nombre = String(typeof x === "string" ? x : (x && x.nombre) || "").trim().replace(/\s+/g, " ");
+      const dia = x && typeof x === "object" && DIAS.includes(x.dia) ? x.dia : "";
+      const n = { nombre, dia };
+      if (nombre && !limpia.some(y => mismoCliente(y, n))) limpia.push(n);
+    });
+    if (!limpia.length){ alert("El archivo no tiene clientes"); return; }
+    listaPendiente = limpia;
+    const nuevos = limpia.filter(n => !clientes.some(c => mismoCliente(c, n))).length;
+    $("impTexto").textContent = "El archivo trae " + limpia.length + " clientes (" + nuevos + " nuevos para este teléfono). ¿Qué quieres hacer?";
+    $("modalImp").classList.add("ver");
+  };
+  lector.readAsText(archivo);
+}
+
+function aplicarLista(reemplazar){
+  if (!listaPendiente) return;
+  if (reemplazar){
+    if (!confirm("Se borrará la lista actual de este teléfono y se usará la del archivo. ¿Continuar?")) return;
+    clientes = listaPendiente.map(n => ({ id: nuevoId(), nombre: n.nombre, dia: n.dia }));
+    Object.keys(estado).forEach(k => delete estado[k]);
+    impresos.clear();
+  } else {
+    listaPendiente.forEach(n => {
+      if (!clientes.some(c => mismoCliente(c, n))) clientes.push({ id: nuevoId(), nombre: n.nombre, dia: n.dia });
+    });
+  }
+  listaPendiente = null;
+  guardar();
+  diaAdmin = "Todos";
+  $("modalImp").classList.remove("ver");
+  renderAdmin();
+}
+$("btnDescargar").addEventListener("click", descargarLista);
+$("btnCargar").addEventListener("click", () => $("archivoLista").click());
+$("archivoLista").addEventListener("change", e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (f) leerLista(f);
+});
+$("btnImpAgregar").addEventListener("click", () => aplicarLista(false));
+$("btnImpReemplazar").addEventListener("click", () => aplicarLista(true));
+$("btnImpCancelar").addEventListener("click", () => { listaPendiente = null; $("modalImp").classList.remove("ver"); });
+$("modalImp").addEventListener("click", e => { if (e.target === $("modalImp")){ listaPendiente = null; $("modalImp").classList.remove("ver"); } });
 
 /* ---------- ventana de cantidad al imprimir ---------- */
 let selCliente = null, selEstado = null;
