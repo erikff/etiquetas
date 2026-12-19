@@ -85,8 +85,12 @@
   .dchks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
   .dchk{padding:8px 10px;border:1px solid var(--naranja);border-radius:16px;background:var(--campo);color:var(--naranja);font-size:14px;font-weight:bold}
   .dchk.on{background:var(--naranja);color:var(--sobre)}
-  .respaldo{display:flex;gap:8px;margin-top:18px}
-  .respaldo button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 6px;border:1px solid var(--borde);border-radius:8px;background:var(--campo);color:var(--texto);font-size:14px}
+  .nube{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;padding:10px 12px;border:1px solid var(--borde);border-radius:10px;background:var(--tarjeta);font-size:14px}
+  .nube button{flex:none;padding:8px 12px;border:1px solid var(--naranja);border-radius:8px;background:var(--campo);color:var(--naranja);font-size:14px;font-weight:bold}
+  #loginClave{font-size:18px;padding:10px;border:1px solid var(--borde);border-radius:8px;width:100%;background:var(--campo);color:var(--texto);margin-top:8px}
+  #loginError{color:var(--rojo);min-height:20px;margin-top:8px;font-size:15px}
+  #btnLoginEntrar{background:var(--naranja);color:var(--sobre)}
+  #btnLoginAhora{background:var(--tarjeta);color:var(--texto);border:1px solid var(--borde)}
   #btnImpAgregar{background:var(--naranja);color:var(--sobre)}
   #btnImpReemplazar{background:var(--rojo);color:#fff}
   #btnImpCancelar{background:var(--tarjeta);color:var(--texto);border:1px solid var(--borde)}
@@ -131,16 +135,9 @@
   <div id="aviso2" class="aviso"></div>
   <div id="diasAdmin" class="dias"></div>
   <div id="listaAdmin"></div>
-  <div class="respaldo">
-    <button id="btnDescargar">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
-      Descargar lista
-    </button>
-    <button id="btnCargar">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 8l5-5 5 5"/><path d="M4 20h16"/></svg>
-      Cargar lista
-    </button>
-    <input id="archivoLista" type="file" style="display:none">
+  <div class="nube">
+    <span id="nubeEstado">Nube: conectando…</span>
+    <button id="btnNube" style="display:none">Iniciar sesión</button>
   </div>
   <div style="height:90px"></div>
   <div class="fabs">
@@ -176,12 +173,25 @@
 
 <div id="modalImp" class="modal">
   <div class="caja">
-    <h3>Cargar lista</h3>
+    <h3>Las listas son distintas</h3>
     <p id="impTexto" style="margin:0 0 12px;line-height:1.4"></p>
     <div class="acc" style="flex-direction:column">
-      <button id="btnImpAgregar">Agregar los que faltan</button>
-      <button id="btnImpReemplazar">Reemplazar mi lista</button>
+      <button id="btnImpAgregar">Unir las dos listas</button>
+      <button id="btnImpReemplazar">Usar la lista de la nube</button>
       <button id="btnImpCancelar">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalLogin" class="modal">
+  <div class="caja">
+    <h3>Iniciar sesión en la nube</h3>
+    <p class="peq" id="loginCorreo" style="margin:0 0 4px"></p>
+    <input id="loginClave" type="password" placeholder="Contraseña" autocomplete="current-password">
+    <div id="loginError"></div>
+    <div class="acc">
+      <button id="btnLoginAhora">Ahora no</button>
+      <button id="btnLoginEntrar">Entrar</button>
     </div>
   </div>
 </div>
@@ -213,6 +223,9 @@ const LARGO_MAX = 815;                               // largo máximo de la imag
 const KEY = "clientes_rp2b";
 const KEY_AV = "avance_rp2b";
 const KEY_IN = "inicio_rp2b";
+const KEY_SYNC = "nube_sync_rp2b";                  // ya se conectó y conciliaron las listas alguna vez
+const KEY_PEND = "nube_pend_rp2b";                  // hay cambios en este teléfono que no se subieron
+const CORREO_NUBE = "usuario@gmail.com";
 const DIAS = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
 const POR_GETDAY = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
 const hoy = POR_GETDAY[new Date().getDay()];
@@ -223,6 +236,11 @@ let diaAdmin = "Todos";                              // filtro en la pestaña Cl
 let diaSel = hoy;                                    // día mostrado al entrar
 const estado = {};                                   // número y check por cliente (no se guarda)
 const impresos = new Set();                          // ocultos solo hasta recargar
+let desdeNube = false;                               // true mientras se aplican datos que llegan de la nube
+let conciliado = false;                              // la lista de este teléfono ya se comparó con la nube en esta sesión
+let posponer = false;                                // el usuario cerró la ventana de listas distintas
+let ofrecido = false;                                // ya se mostró la ventana de inicio de sesión
+let nubeUltima = null;                               // última lista recibida de la nube
 
 /* ---------- almacenamiento ---------- */
 function nuevoId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
@@ -243,6 +261,15 @@ function cargar(){
 function guardar(){
   try { localStorage.setItem(KEY, JSON.stringify(clientes)); }
   catch (e) { guardaOk = false; avisoGuardado(); }
+  if (desdeNube) return;
+  try {
+    if (window.nube && window.nube.sesion && conciliado){
+      localStorage.removeItem(KEY_PEND);
+      window.nube.subir(clientes);
+    } else {
+      localStorage.setItem(KEY_PEND, "1");           // se sube cuando haya sesión y conexión
+    }
+  } catch (e) {}
 }
 function avisoGuardado(){
   const t = "No se pueden guardar los clientes en este modo de apertura. Abre el archivo directamente con Chrome.";
@@ -650,73 +677,140 @@ function imprimir(c, st, cantidad){
   renderImprimir();
 }
 
-/* ---------- descargar y cargar la lista de clientes ---------- */
-function descargarLista(){
-  if (!clientes.length){ alert("No hay clientes para descargar"); return; }
-  const datos = { app: "etiquetas", version: 1, clientes: clientes.map(c => ({ nombre: c.nombre, dia: c.dia || "" })) };
-  const blob = new Blob([JSON.stringify(datos, null, 1)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url; a.download = "clientes-etiquetas.json";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
-
-let listaPendiente = null;
+/* ---------- sincronizar la lista con la nube (Firebase) ---------- */
 function mismoCliente(a, b){ return a.nombre.toUpperCase() === b.nombre.toUpperCase() && a.dia === b.dia; }
-
-function leerLista(archivo){
-  const lector = new FileReader();
-  lector.onload = () => {
-    let datos;
-    try { datos = JSON.parse(lector.result); } catch (e) { alert("El archivo no es válido"); return; }
-    const arr = Array.isArray(datos) ? datos : (datos && datos.clientes);
-    if (!Array.isArray(arr)){ alert("El archivo no tiene una lista de clientes"); return; }
-    const limpia = [];
-    arr.forEach(x => {
-      const nombre = String(typeof x === "string" ? x : (x && x.nombre) || "").trim().replace(/\s+/g, " ");
-      const dia = x && typeof x === "object" && DIAS.includes(x.dia) ? x.dia : "";
-      const n = { nombre, dia };
-      if (nombre && !limpia.some(y => mismoCliente(y, n))) limpia.push(n);
-    });
-    if (!limpia.length){ alert("El archivo no tiene clientes"); return; }
-    listaPendiente = limpia;
-    const nuevos = limpia.filter(n => !clientes.some(c => mismoCliente(c, n))).length;
-    $("impTexto").textContent = "El archivo trae " + limpia.length + " clientes (" + nuevos + " nuevos para este teléfono). ¿Qué quieres hacer?";
-    $("modalImp").classList.add("ver");
-  };
-  lector.readAsText(archivo);
+function mismosConjuntos(a, b){
+  return a.length === b.length && a.every(x => b.some(y => mismoCliente(x, y)));
 }
+function yaSincronizo(){ try { return localStorage.getItem(KEY_SYNC) === "1"; } catch (e) { return false; } }
+function haySinSubir(){ try { return localStorage.getItem(KEY_PEND) === "1"; } catch (e) { return false; } }
 
-function aplicarLista(reemplazar){
-  if (!listaPendiente) return;
-  if (reemplazar){
-    if (!confirm("Se borrará la lista actual de este teléfono y se usará la del archivo. ¿Continuar?")) return;
-    clientes = listaPendiente.map(n => ({ id: nuevoId(), nombre: n.nombre, dia: n.dia }));
-    Object.keys(estado).forEach(k => delete estado[k]);
-    impresos.clear();
+function refrescar(){ renderImprimir(); renderAdmin(); }
+
+function pintarNube(extra){
+  const t = $("nubeEstado"), b = $("btnNube");
+  if (!window.nube){
+    t.textContent = "Nube: sin conexión con el servicio";
+    b.style.display = "none";
   } else {
-    listaPendiente.forEach(n => {
-      if (!clientes.some(c => mismoCliente(c, n))) clientes.push({ id: nuevoId(), nombre: n.nombre, dia: n.dia });
-    });
+    b.style.display = "";
+    if (!window.nube.sesion){ t.textContent = "Nube: sin sesión"; b.textContent = "Iniciar sesión"; }
+    else { t.textContent = conciliado ? "Nube: sincronizada ✓" : "Nube: sincronizando…"; b.textContent = "Cerrar sesión"; }
   }
-  listaPendiente = null;
-  guardar();
-  diaAdmin = "Todos";
-  $("modalImp").classList.remove("ver");
-  renderAdmin();
+  if (extra) t.textContent += " · " + extra;
 }
-$("btnDescargar").addEventListener("click", descargarLista);
-$("btnCargar").addEventListener("click", () => $("archivoLista").click());
-$("archivoLista").addEventListener("change", e => {
-  const f = e.target.files[0];
-  e.target.value = "";
-  if (f) leerLista(f);
+
+function aplicarNube(lista){
+  desdeNube = true;
+  clientes = lista.map(c => ({ id: c.id, nombre: c.nombre, dia: c.dia || "" }));
+  guardar();
+  desdeNube = false;
+  refrescar();
+}
+function terminarConciliacion(){
+  conciliado = true;
+  try { localStorage.setItem(KEY_SYNC, "1"); localStorage.removeItem(KEY_PEND); } catch (e) {}
+  pintarNube();
+}
+
+function conciliar(lista){
+  const necesita = !yaSincronizo() || haySinSubir();
+  if (!necesita || !clientes.length){            // la nube manda
+    aplicarNube(lista); terminarConciliacion(); return;
+  }
+  if (!lista.length){                            // la nube está vacía: se sube lo de este teléfono
+    terminarConciliacion();
+    window.nube.subir(clientes);
+    return;
+  }
+  if (mismosConjuntos(clientes, lista)){         // son iguales: se toma el orden de la nube
+    aplicarNube(lista); terminarConciliacion(); return;
+  }
+  const nuevos = clientes.filter(c => !lista.some(n => mismoCliente(n, c))).length;
+  $("impTexto").textContent = "La nube tiene " + lista.length + " clientes y este teléfono " + clientes.length +
+    " (" + nuevos + " que la nube no tiene). ¿Qué quieres hacer?";
+  $("modalImp").classList.add("ver");
+}
+
+window.alRecibirNube = function(lista){
+  nubeUltima = lista;
+  if (conciliado){ aplicarNube(lista); return; }
+  if (posponer) return;
+  conciliar(lista);
+};
+window.alCambiarSesion = function(ok){
+  conciliado = false; posponer = false;
+  pintarNube();
+  if (!ok) ofrecerLogin();
+};
+window.alErrorNube = function(e){
+  const c = (e && e.code) || "";
+  pintarNube(c === "permission-denied" ? "sin permiso, revisa las reglas" : "error " + (c || (e && e.message) || ""));
+};
+
+$("btnImpAgregar").addEventListener("click", () => {      // unir las dos listas
+  if (!nubeUltima) return;
+  const base = nubeUltima.map(c => ({ id: c.id, nombre: c.nombre, dia: c.dia || "" }));
+  clientes.forEach(c => { if (!base.some(b => mismoCliente(b, c))) base.push({ id: c.id, nombre: c.nombre, dia: c.dia }); });
+  desdeNube = true; clientes = base; guardar(); desdeNube = false;
+  terminarConciliacion();
+  window.nube.subir(clientes);
+  $("modalImp").classList.remove("ver");
+  refrescar();
 });
-$("btnImpAgregar").addEventListener("click", () => aplicarLista(false));
-$("btnImpReemplazar").addEventListener("click", () => aplicarLista(true));
-$("btnImpCancelar").addEventListener("click", () => { listaPendiente = null; $("modalImp").classList.remove("ver"); });
-$("modalImp").addEventListener("click", e => { if (e.target === $("modalImp")){ listaPendiente = null; $("modalImp").classList.remove("ver"); } });
+$("btnImpReemplazar").addEventListener("click", () => {   // usar la lista de la nube
+  if (!nubeUltima) return;
+  aplicarNube(nubeUltima);
+  terminarConciliacion();
+  $("modalImp").classList.remove("ver");
+});
+function cerrarListasDistintas(){ posponer = true; $("modalImp").classList.remove("ver"); }
+$("btnImpCancelar").addEventListener("click", cerrarListasDistintas);
+$("modalImp").addEventListener("click", e => { if (e.target === $("modalImp")) cerrarListasDistintas(); });
+
+/* inicio de sesión */
+function abrirLogin(){
+  $("loginCorreo").textContent = "Cuenta: " + CORREO_NUBE;
+  $("loginClave").value = "";
+  $("loginError").textContent = "";
+  $("modalLogin").classList.add("ver");
+  setTimeout(() => $("loginClave").focus(), 100);
+}
+function ofrecerLogin(){
+  if (ofrecido || !window.nube || window.nube.sesion) return;
+  if ($("bloqueo").classList.contains("ver")) return;      // primero el código de acceso
+  ofrecido = true;
+  abrirLogin();
+}
+async function entrarNube(){
+  const clave = $("loginClave").value;
+  if (!clave){ $("loginError").textContent = "Escribe la contraseña"; return; }
+  if (!window.nube){ $("loginError").textContent = "No hay conexión con el servicio de la nube"; return; }
+  $("btnLoginEntrar").disabled = true;
+  $("loginError").textContent = "";
+  try {
+    await window.nube.entrar(clave);
+    $("modalLogin").classList.remove("ver");
+  } catch (e) {
+    const c = (e && e.code) || "";
+    $("loginError").textContent =
+      c === "auth/network-request-failed" ? "Sin internet. Intenta de nuevo con conexión." :
+      c === "auth/too-many-requests" ? "Demasiados intentos. Espera unos minutos." :
+      (c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found" || c === "auth/invalid-email") ? "Contraseña incorrecta" :
+      "No se pudo entrar" + (c ? " (" + c + ")" : "");
+  } finally { $("btnLoginEntrar").disabled = false; }
+}
+$("btnLoginEntrar").addEventListener("click", entrarNube);
+$("loginClave").addEventListener("keydown", e => { if (e.key === "Enter") entrarNube(); });
+$("btnLoginAhora").addEventListener("click", () => $("modalLogin").classList.remove("ver"));
+$("modalLogin").addEventListener("click", e => { if (e.target === $("modalLogin")) $("modalLogin").classList.remove("ver"); });
+$("btnNube").addEventListener("click", async () => {
+  if (!window.nube) return;
+  if (window.nube.sesion){
+    if (confirm("¿Cerrar la sesión de la nube en este teléfono? La lista se queda guardada aquí.")) await window.nube.salir();
+  } else abrirLogin();
+});
+setTimeout(() => { if (!window.nube) pintarNube(); }, 8000);
 
 /* ---------- ventana de cantidad al imprimir ---------- */
 let selCliente = null, selEstado = null;
@@ -757,6 +851,7 @@ function verificarCodigo(){
     $("bloqueo").classList.remove("ver");
     $("codigo").value = "";
     $("errorCodigo").textContent = "";
+    ofrecerLogin();
   } else {
     $("errorCodigo").textContent = "Código incorrecto";
     $("codigo").value = "";
@@ -800,6 +895,84 @@ if ("serviceWorker" in navigator && location.protocol === "https:"){
 
 cargar();
 renderImprimir();
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB4pXFuYs-paPjkHFktPKuDH9D3CP01RpM",
+  authDomain: "nombres-73748.firebaseapp.com",
+  projectId: "nombres-73748",
+  storageBucket: "nombres-73748.firebasestorage.app",
+  messagingSenderId: "284513457916",
+  appId: "1:284513457916:web:af91c7abd0e0b2722e6979"
+};
+const CORREO = "usuario@gmail.com";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+
+let remoto = new Map();      // lo que hay en la nube: id -> {nombre, dia, orden}
+let escucha = null;
+
+function empezar(){
+  if (escucha) return;
+  escucha = onSnapshot(collection(db, "clientes"), { includeMetadataChanges: true }, snap => {
+    const lista = [];
+    remoto = new Map();
+    snap.forEach(d => {
+      const x = d.data();
+      const c = { id: d.id, nombre: String(x.nombre || ""), dia: x.dia || "", orden: Number(x.orden) || 0 };
+      remoto.set(d.id, c);
+      lista.push(c);
+    });
+    lista.sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, "es"));
+    if (snap.metadata.fromCache) return;            // se espera la respuesta real del servidor
+    if (window.alRecibirNube) window.alRecibirNube(lista.map(c => ({ id: c.id, nombre: c.nombre, dia: c.dia })));
+  }, err => { if (window.alErrorNube) window.alErrorNube(err); });
+}
+function detener(){
+  if (escucha){ escucha(); escucha = null; }
+  remoto = new Map();
+}
+
+window.nube = {
+  sesion: false,
+  entrar: clave => signInWithEmailAndPassword(auth, CORREO, clave),
+  salir: () => signOut(auth),
+  // sube solo las diferencias entre la lista de este teléfono y lo que hay en la nube
+  subir(lista){
+    if (!this.sesion) return;
+    const ops = [];
+    const ids = new Set();
+    lista.forEach((c, i) => {
+      ids.add(c.id);
+      const r = remoto.get(c.id);
+      if (!r || r.nombre !== c.nombre || r.dia !== (c.dia || "") || r.orden !== i){
+        ops.push({ set: true, id: c.id, datos: { nombre: c.nombre, dia: c.dia || "", orden: i } });
+      }
+    });
+    remoto.forEach((_, id) => { if (!ids.has(id)) ops.push({ set: false, id }); });
+    for (let i = 0; i < ops.length; i += 400){
+      const lote = writeBatch(db);
+      ops.slice(i, i + 400).forEach(o => {
+        const ref = doc(db, "clientes", o.id);
+        if (o.set) lote.set(ref, o.datos); else lote.delete(ref);
+      });
+      lote.commit().catch(e => { if (window.alErrorNube) window.alErrorNube(e); });
+    }
+  }
+};
+
+onAuthStateChanged(auth, user => {
+  const ok = !!user && user.email === CORREO;
+  window.nube.sesion = ok;
+  if (ok) empezar(); else detener();
+  if (window.alCambiarSesion) window.alCambiarSesion(ok);
+});
 </script>
 </body>
 </html>
