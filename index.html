@@ -89,8 +89,8 @@
   .nube button{flex:none;padding:8px 12px;border:1px solid var(--naranja);border-radius:8px;background:var(--campo);color:var(--naranja);font-size:14px;font-weight:bold}
   #loginClave{font-size:18px;padding:10px;border:1px solid var(--borde);border-radius:8px;width:100%;background:var(--campo);color:var(--texto);margin-top:8px}
   #loginError{color:var(--rojo);min-height:20px;margin-top:8px;font-size:15px}
+  #modalLogin{background:var(--fondo)}
   #btnLoginEntrar{background:var(--naranja);color:var(--sobre)}
-  #btnLoginAhora{background:var(--tarjeta);color:var(--texto);border:1px solid var(--borde)}
   #btnImpAgregar{background:var(--naranja);color:var(--sobre)}
   #btnImpReemplazar{background:var(--rojo);color:#fff}
   #btnImpCancelar{background:var(--tarjeta);color:var(--texto);border:1px solid var(--borde)}
@@ -190,7 +190,6 @@
     <input id="loginClave" type="password" placeholder="Contraseña" autocomplete="current-password">
     <div id="loginError"></div>
     <div class="acc">
-      <button id="btnLoginAhora">Ahora no</button>
       <button id="btnLoginEntrar">Entrar</button>
     </div>
   </div>
@@ -224,6 +223,7 @@ const KEY = "clientes_rp2b";
 const KEY_AV = "avance_rp2b";
 const KEY_IN = "inicio_rp2b";
 const KEY_SYNC = "nube_sync_rp2b";                  // ya se conectó y conciliaron las listas alguna vez
+const KEY_SES = "sesion_rp2b";                      // este teléfono ya inició sesión en la nube
 const KEY_PEND = "nube_pend_rp2b";                  // hay cambios en este teléfono que no se subieron
 const CORREO_NUBE = "usuario@gmail.com";
 const DIAS = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
@@ -738,8 +738,11 @@ window.alRecibirNube = function(lista){
   if (posponer) return;
   conciliar(lista);
 };
+function tuvoSesion(){ try { return localStorage.getItem(KEY_SES) === "1"; } catch (e) { return false; } }
+let servicioTardo = false;                       // el servicio de la nube no cargó a tiempo
 window.alCambiarSesion = function(ok){
   conciliado = false; posponer = false;
+  try { if (ok) localStorage.setItem(KEY_SES, "1"); else localStorage.removeItem(KEY_SES); } catch (e) {}
   pintarNube();
   if (!ok) ofrecerLogin();
 };
@@ -772,20 +775,22 @@ $("modalImp").addEventListener("click", e => { if (e.target === $("modalImp")) c
 function abrirLogin(){
   $("loginCorreo").textContent = "Cuenta: " + CORREO_NUBE;
   $("loginClave").value = "";
-  $("loginError").textContent = "";
+  $("loginError").textContent = window.nube ? "" : "Sin conexión con el servicio de la nube. Conéctate a internet y se reintentará solo.";
   $("modalLogin").classList.add("ver");
   setTimeout(() => $("loginClave").focus(), 100);
 }
 function ofrecerLogin(){
-  if (ofrecido || !window.nube || window.nube.sesion) return;
   if ($("bloqueo").classList.contains("ver")) return;      // primero el código de acceso
-  ofrecido = true;
-  abrirLogin();
+  if (window.nube){
+    if (!window.nube.sesion) abrirLogin();                 // sin sesión no se puede usar
+  } else if (servicioTardo && !tuvoSesion()){
+    abrirLogin();                                          // sin servicio y nunca inició sesión aquí
+  }
 }
 async function entrarNube(){
   const clave = $("loginClave").value;
   if (!clave){ $("loginError").textContent = "Escribe la contraseña"; return; }
-  if (!window.nube){ $("loginError").textContent = "No hay conexión con el servicio de la nube"; return; }
+  if (!window.nube){ $("loginError").textContent = "Sin conexión con el servicio de la nube. Conéctate a internet y se reintentará solo."; return; }
   $("btnLoginEntrar").disabled = true;
   $("loginError").textContent = "";
   try {
@@ -802,15 +807,14 @@ async function entrarNube(){
 }
 $("btnLoginEntrar").addEventListener("click", entrarNube);
 $("loginClave").addEventListener("keydown", e => { if (e.key === "Enter") entrarNube(); });
-$("btnLoginAhora").addEventListener("click", () => $("modalLogin").classList.remove("ver"));
-$("modalLogin").addEventListener("click", e => { if (e.target === $("modalLogin")) $("modalLogin").classList.remove("ver"); });
 $("btnNube").addEventListener("click", async () => {
   if (!window.nube) return;
   if (window.nube.sesion){
     if (confirm("¿Cerrar la sesión de la nube en este teléfono? La lista se queda guardada aquí.")) await window.nube.salir();
   } else abrirLogin();
 });
-setTimeout(() => { if (!window.nube) pintarNube(); }, 8000);
+setTimeout(() => { if (!window.nube){ servicioTardo = true; pintarNube(); ofrecerLogin(); } }, 8000);
+window.addEventListener("online", () => { if (!window.nube) location.reload(); });
 
 /* ---------- ventana de cantidad al imprimir ---------- */
 let selCliente = null, selEstado = null;
