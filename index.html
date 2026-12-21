@@ -20,10 +20,14 @@
       --aviso-bg:#3a2d00;--aviso-borde:#b38600;--sombra:rgba(0,0,0,.8)}
   }
   *{box-sizing:border-box}
-  body{font-family:Arial,sans-serif;margin:0;background:var(--fondo);color:var(--texto);padding-bottom:calc(112px + env(safe-area-inset-bottom))}
-  .barra{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;padding:8px;border:2px solid var(--naranja);border-radius:24px;background:var(--fondo);z-index:6}
-  .barra button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px 8px;border:0;border-radius:16px;background:var(--tarjeta);color:var(--texto);font-size:12.5px}
+  body{font-family:Arial,sans-serif;margin:0;background:var(--fondo);color:var(--texto);padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .barra{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;padding:6px;border:2px solid var(--naranja);border-radius:22px;background:var(--fondo);z-index:6}
+  .barra button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 2px 6px;border:0;border-radius:14px;background:var(--tarjeta);color:var(--texto);font-size:12px;white-space:nowrap}
   .barra button svg{display:block}
+  .barra .nube-badge{position:absolute;top:-16px;right:18px;flex:none;flex-direction:row;align-items:center;gap:5px;padding:3px 10px 3px 8px;border:2px solid var(--naranja);border-radius:14px;background:var(--fondo);font-size:11.5px;font-weight:bold;color:var(--texto)}
+  .nube-badge.ok svg{color:var(--verde)}
+  .nube-badge.sync svg{color:var(--naranja)}
+  .nube-badge.off svg{color:var(--rojo)}
   .barra button.act{box-shadow:inset 0 0 0 2px var(--naranja)}
   .pantalla{display:none;padding:12px}
   .pantalla.act{display:block}
@@ -55,7 +59,7 @@
   #estado{margin-top:10px;font-size:14px;color:var(--suave);min-height:18px}
   .fab{width:60px;height:60px;border-radius:50%;border:0;background:var(--naranja);color:var(--sobre);font-size:36px;line-height:1;box-shadow:0 3px 8px var(--sombra)}
   .fab2{display:none;align-items:center;justify-content:center;width:52px;height:52px;background:var(--rojo);color:#fff}
-  .fabs{position:fixed;right:18px;bottom:calc(112px + env(safe-area-inset-bottom));display:flex;flex-direction:column-reverse;align-items:center;gap:12px;z-index:5}
+  .fabs{position:fixed;right:18px;bottom:calc(104px + env(safe-area-inset-bottom));display:flex;flex-direction:column-reverse;align-items:center;gap:12px;z-index:5}
   .bloqueo{display:none;position:fixed;inset:0;background:var(--fondo);z-index:100;align-items:flex-start;justify-content:center;padding:16px;padding-top:16vh}
   .bloqueo.ver{display:flex}
   .bloqueo .caja{width:100%;max-width:340px;text-align:center}
@@ -85,8 +89,6 @@
   .dchks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
   .dchk{padding:8px 10px;border:1px solid var(--naranja);border-radius:16px;background:var(--campo);color:var(--naranja);font-size:14px;font-weight:bold}
   .dchk.on{background:var(--naranja);color:var(--sobre)}
-  .nube{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;padding:10px 12px;border:1px solid var(--borde);border-radius:10px;background:var(--tarjeta);font-size:14px}
-  .nube button{flex:none;padding:8px 12px;border:1px solid var(--naranja);border-radius:8px;background:var(--campo);color:var(--naranja);font-size:14px;font-weight:bold}
   #loginClave{font-size:18px;padding:10px;border:1px solid var(--borde);border-radius:8px;width:100%;background:var(--campo);color:var(--texto);margin-top:8px}
   #loginError{color:var(--rojo);min-height:20px;margin-top:8px;font-size:15px}
   #modalLogin{background:var(--fondo)}
@@ -114,21 +116,22 @@
 
 <nav class="barra">
   <button id="t1" class="act">
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6" style="stroke:var(--naranja)"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6" style="stroke:var(--naranja)"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
     <span>Impresión</span>
   </button>
   <button id="t2">
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="14" height="18" rx="2" style="stroke:var(--naranja)"/><path d="M3 7h4M3 11h4M3 15h4"/><path d="M11 8h6M11 12h6" style="stroke:var(--naranja)"/></svg>
-    <span>Cliente</span>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="14" height="18" rx="2" style="stroke:var(--naranja)"/><path d="M3 7h4M3 11h4M3 15h4"/><path d="M11 8h6M11 12h6" style="stroke:var(--naranja)"/></svg>
+    <span>Clientes</span>
   </button>
   <button id="btnSalir">
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9" style="stroke:var(--naranja)"/></svg>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9" style="stroke:var(--naranja)"/></svg>
     <span>Cerrar sesión</span>
   </button>
   <button id="btnBarraInstalar">
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5" style="stroke:var(--naranja)"/><path d="M4 20h16"/></svg>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5" style="stroke:var(--naranja)"/><path d="M4 20h16"/></svg>
     <span>Descargar</span>
   </button>
+  <button id="nubeBadge" class="nube-badge sync" aria-label="Estado de la nube"></button>
 </nav>
 
 <div id="p1" class="pantalla act">
@@ -149,9 +152,6 @@
   <div id="aviso2" class="aviso"></div>
   <div id="diasAdmin" class="dias"></div>
   <div id="listaAdmin"></div>
-  <div class="nube">
-    <span id="nubeEstado">Nube: conectando…</span>
-  </div>
   <div style="height:90px"></div>
   <div class="fabs">
   <button id="btnMas" class="fab">+</button>
@@ -694,17 +694,31 @@ function haySinSubir(){ try { return localStorage.getItem(KEY_PEND) === "1"; } c
 
 function refrescar(){ renderImprimir(); renderAdmin(); }
 
+const NUBE_SVG = {
+  ok:   '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 18a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.6 1.46A4 4 0 0 1 17.5 18z"/><path d="M9 12.5l2.2 2.2L15.2 11"/></svg>',
+  sync: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 18a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.6 1.46A4 4 0 0 1 17.5 18z"/></svg>',
+  off:  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 18a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.6 1.46A4 4 0 0 1 17.5 18z"/><path d="M3 3l18 18"/></svg>'
+};
+let detalleNube = "";
 function pintarNube(extra){
-  const t = $("nubeEstado");
+  let estado, detalle;
   if (!window.nube){
-    t.textContent = "Nube: sin conexión con el servicio";
-  } else if (!window.nube.sesion){
-    t.textContent = "Nube: sin sesión";
-  } else {
-    t.textContent = conciliado ? "Nube: sincronizada ✓" : "Nube: sincronizando…";
-  }
-  if (extra) t.textContent += " · " + extra;
+    if (servicioTardo){ estado = "off"; detalle = "Sin conexión con el servicio de la nube."; }
+    else { estado = "sync"; detalle = "Conectando con la nube…"; }
+  } else if (!window.nube.sesion){ estado = "off"; detalle = "No has iniciado sesión en la nube."; }
+  else if (!conciliado){ estado = "sync"; detalle = "Sincronizando la lista con la nube…"; }
+  else { estado = "ok"; detalle = "La lista está sincronizada con la nube."; }
+  if (estado === "ok" && !navigator.onLine){ estado = "off"; detalle = "Sin internet. Los cambios se subirán cuando vuelva la conexión."; }
+  if (extra){ estado = "off"; detalle = "Nube: " + extra + "."; }
+  const texto = estado === "ok" ? "Sincronizada" : estado === "sync" ? "Sincronizando…" : "Sin sincronizar";
+  const b = $("nubeBadge");
+  b.className = "nube-badge " + estado;
+  b.innerHTML = NUBE_SVG[estado] + "<span>" + texto + "</span>";
+  detalleNube = detalle;
 }
+$("nubeBadge").addEventListener("click", () => alert(detalleNube));
+window.addEventListener("online", () => pintarNube());
+window.addEventListener("offline", () => pintarNube());
 
 function aplicarNube(lista){
   desdeNube = true;
@@ -907,6 +921,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:"){
 
 cargar();
 renderImprimir();
+pintarNube();
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
