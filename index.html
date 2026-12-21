@@ -20,10 +20,11 @@
       --aviso-bg:#3a2d00;--aviso-borde:#b38600;--sombra:rgba(0,0,0,.8)}
   }
   *{box-sizing:border-box}
-  body{font-family:Arial,sans-serif;margin:0;background:var(--fondo);color:var(--texto)}
-  .tabs{display:flex;position:sticky;top:0;background:var(--tabs-bg);border-bottom:1px solid var(--borde);z-index:2}
-  .tabs button{flex:1;padding:14px;font-size:18px;font-weight:bold;border:0;background:none;color:var(--tabs-txt)}
-  .tabs button.act{color:var(--tabs-act);border-bottom:4px solid var(--tabs-act)}
+  body{font-family:Arial,sans-serif;margin:0;background:var(--fondo);color:var(--texto);padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  .barra{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;padding:8px;border:2px solid var(--naranja);border-radius:24px;background:var(--fondo);z-index:6}
+  .barra button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px 8px;border:0;border-radius:16px;background:var(--tarjeta);color:var(--texto);font-size:12.5px}
+  .barra button svg{display:block}
+  .barra button.act{box-shadow:inset 0 0 0 2px var(--naranja)}
   .pantalla{display:none;padding:12px}
   .pantalla.act{display:block}
   input[type=text],select{font-size:18px;padding:10px;border:1px solid var(--borde);border-radius:8px;width:100%;background:var(--campo);color:var(--texto)}
@@ -42,7 +43,6 @@
   .fila-e .nom{flex:1 1 100%;font-size:17px;font-weight:bold;word-break:break-word}
   .fila-e.sin-sel .nom{flex:1 1 0}
   .fila-e select{flex:1;font-size:16px;padding:8px}
-  .dia-inst{flex:none;display:flex;align-items:center;justify-content:center;width:44px;padding:0;border-radius:18px;border:2px solid var(--verde);background:var(--campo);color:var(--verde)}
   .btn-mov{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--naranja);border-radius:8px;background:var(--campo);color:var(--naranja);padding:0}
   .btn-mov:disabled{opacity:.3}
   .btn-del{padding:10px 14px;border:0;border-radius:8px;background:var(--rojo);color:#fff;font-size:15px}
@@ -55,7 +55,7 @@
   #estado{margin-top:10px;font-size:14px;color:var(--suave);min-height:18px}
   .fab{width:60px;height:60px;border-radius:50%;border:0;background:var(--naranja);color:var(--sobre);font-size:36px;line-height:1;box-shadow:0 3px 8px var(--sombra)}
   .fab2{display:none;align-items:center;justify-content:center;width:52px;height:52px;background:var(--rojo);color:#fff}
-  .fabs{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column-reverse;align-items:center;gap:12px;z-index:5}
+  .fabs{position:fixed;right:18px;bottom:calc(112px + env(safe-area-inset-bottom));display:flex;flex-direction:column-reverse;align-items:center;gap:12px;z-index:5}
   .bloqueo{display:none;position:fixed;inset:0;background:var(--fondo);z-index:100;align-items:flex-start;justify-content:center;padding:16px;padding-top:16vh}
   .bloqueo.ver{display:flex}
   .bloqueo .caja{width:100%;max-width:340px;text-align:center}
@@ -112,10 +112,24 @@
   </div>
 </div>
 
-<div class="tabs">
-  <button id="t1" class="act">Imprimir</button>
-  <button id="t2">Clientes</button>
-</div>
+<nav class="barra">
+  <button id="t1" class="act">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6" style="stroke:var(--naranja)"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
+    <span>Impresión</span>
+  </button>
+  <button id="t2">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="14" height="18" rx="2" style="stroke:var(--naranja)"/><path d="M3 7h4M3 11h4M3 15h4"/><path d="M11 8h6M11 12h6" style="stroke:var(--naranja)"/></svg>
+    <span>Cliente</span>
+  </button>
+  <button id="btnSalir">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9" style="stroke:var(--naranja)"/></svg>
+    <span>Cerrar sesión</span>
+  </button>
+  <button id="btnBarraInstalar">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5" style="stroke:var(--naranja)"/><path d="M4 20h16"/></svg>
+    <span>Descargar</span>
+  </button>
+</nav>
 
 <div id="p1" class="pantalla act">
   <div id="aviso1" class="aviso"></div>
@@ -137,7 +151,6 @@
   <div id="listaAdmin"></div>
   <div class="nube">
     <span id="nubeEstado">Nube: conectando…</span>
-    <button id="btnNube" style="display:none">Iniciar sesión</button>
   </div>
   <div style="height:90px"></div>
   <div class="fabs">
@@ -378,12 +391,6 @@ function renderDiasAdmin(){
     b.addEventListener("click", () => { diaAdmin = d; renderAdmin(); });
     cont.appendChild(b);
   });
-  const inst = document.createElement("button");
-  inst.className = "dia dia-inst";
-  inst.setAttribute("aria-label", "Pantalla de acceso e instalación");
-  inst.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>';
-  inst.addEventListener("click", mostrarAcceso);
-  cont.appendChild(inst);
 }
 
 function intercambiar(a, b){
@@ -688,14 +695,13 @@ function haySinSubir(){ try { return localStorage.getItem(KEY_PEND) === "1"; } c
 function refrescar(){ renderImprimir(); renderAdmin(); }
 
 function pintarNube(extra){
-  const t = $("nubeEstado"), b = $("btnNube");
+  const t = $("nubeEstado");
   if (!window.nube){
     t.textContent = "Nube: sin conexión con el servicio";
-    b.style.display = "none";
+  } else if (!window.nube.sesion){
+    t.textContent = "Nube: sin sesión";
   } else {
-    b.style.display = "";
-    if (!window.nube.sesion){ t.textContent = "Nube: sin sesión"; b.textContent = "Iniciar sesión"; }
-    else { t.textContent = conciliado ? "Nube: sincronizada ✓" : "Nube: sincronizando…"; b.textContent = "Cerrar sesión"; }
+    t.textContent = conciliado ? "Nube: sincronizada ✓" : "Nube: sincronizando…";
   }
   if (extra) t.textContent += " · " + extra;
 }
@@ -807,11 +813,10 @@ async function entrarNube(){
 }
 $("btnLoginEntrar").addEventListener("click", entrarNube);
 $("loginClave").addEventListener("keydown", e => { if (e.key === "Enter") entrarNube(); });
-$("btnNube").addEventListener("click", async () => {
-  if (!window.nube) return;
-  if (window.nube.sesion){
-    if (confirm("¿Cerrar la sesión de la nube en este teléfono? La lista se queda guardada aquí.")) await window.nube.salir();
-  } else abrirLogin();
+$("btnSalir").addEventListener("click", async () => {
+  if (!window.nube){ alert("Sin conexión con el servicio de la nube."); return; }
+  if (!window.nube.sesion){ abrirLogin(); return; }
+  if (confirm("¿Cerrar la sesión de la nube en este teléfono? La lista se queda guardada aquí.")) await window.nube.salir();
 });
 setTimeout(() => { if (!window.nube){ servicioTardo = true; pintarNube(); ofrecerLogin(); } }, 8000);
 window.addEventListener("online", () => { if (!window.nube) location.reload(); });
@@ -875,11 +880,12 @@ else setTimeout(() => $("codigo").focus(), 100);
 /* ---------- instalar como aplicación ---------- */
 let instalador = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); instalador = e; });
-window.addEventListener("appinstalled", () => { instalador = null; $("btnInstalar").style.display = "none"; });
+function ocultarInstalar(){ $("btnInstalar").style.display = "none"; $("btnBarraInstalar").style.display = "none"; }
+window.addEventListener("appinstalled", () => { instalador = null; ocultarInstalar(); });
 if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone){
-  $("btnInstalar").style.display = "none";          // ya está instalada
+  ocultarInstalar();                                // ya está instalada
 }
-$("btnInstalar").addEventListener("click", async () => {
+async function instalarApp(){
   if (instalador){
     instalador.prompt();
     try { await instalador.userChoice; } catch (e) {}
@@ -890,7 +896,9 @@ $("btnInstalar").addEventListener("click", async () => {
     ? "Toca el menú ⋮ de Chrome y elige \"Instalar aplicación\" o \"Agregar a la pantalla principal\"."
     : "Chrome solo permite instalar la página como aplicación cuando está publicada en una dirección https. Abierta como archivo del teléfono no se puede instalar.";
   $("modalInst").classList.add("ver");
-});
+}
+$("btnInstalar").addEventListener("click", instalarApp);
+$("btnBarraInstalar").addEventListener("click", instalarApp);
 $("btnCerrarInst").addEventListener("click", () => $("modalInst").classList.remove("ver"));
 $("modalInst").addEventListener("click", e => { if (e.target === $("modalInst")) $("modalInst").classList.remove("ver"); });
 if ("serviceWorker" in navigator && location.protocol === "https:"){
